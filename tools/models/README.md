@@ -14,6 +14,7 @@ Each recipe in `build.mjs` does the following:
 - A scan, which is one mesh standing in an arbitrary orientation, is first turned into the vehicle's own frame (`frame.mjs` finds its axes) and then cut into parts by where each triangle lies.
 - A model whose overall size is right but whose parts are not can be cut across at its joints and stretched piece by piece to published dimensions; its texture moves with it. A part can also be scaled on its own.
 - A plain-coloured part can be given a painted texture (a Shuttle tank's sprayed foam), and drawn-looking colour maps a weathered finish, so models from different sources look alike side by side.
+- A printable model, which is a bare STL shell, gets smooth normals (averaged across facets that meet within a crease angle), is split into surfaces by where each facet lies, and is given a plain material per surface.
 - It compresses the geometry with meshopt. The app decodes it with three.js's `MeshoptDecoder`.
 
 The app loads a model the first time a mission needs it. Until the model arrives, or if it fails to load, the craft keeps its built-in model.
@@ -34,6 +35,7 @@ node frame.mjs <file.gltf>                   # a model's principal axes and exte
 | Asset | Source | Parts |
 |---|---|---|
 | `apollo_lm.glb` | `3D Models/Apollo Lunar Module` | `descent`: feet at y = −1.8 m. `ascent`: origin at the top of the descent stage. |
+| `orion_cm.glb` | `3D Printing/Orion Capsule/Orion Capsule (no fbc).stl` (a binary STL: one shell, no materials) | `cm`, one part in the app's crew-module frame: +Y up the axis, metres, the heat shield's apex at y = −0.52. Four primitives by where the surface lies: `shield`, `shell` (with texture coordinates round the cone; the app brings the tile texture), `recess` (window wells, ports), `bay` (the open forward bay). |
 | `perseverance.glb` | `3D Models/Mars 2020 Perseverance Rover` | `body`: wheels on the ground at y = 0, +Z forward. `wheel0`–`wheel5`: pivots on the axles, `extras.wheel` = radius. `legs`: the suspension's pieces below the belly and the front and rear legs. `mast`: pivot at the shoulder hinge, `extras.deploy` = axis and angle that raise it. |
 | `iss.glb` | `3D Models/International Space Station (ISS) (D) (IGOAL)` | `iss`, one part: the station as in July 2011. The station's frame: +Y forward, +Z zenith, +X starboard, metres, PMA-2's docking face at (0, 21.5, 0). |
 | `saturnv.glb` | ["Saturn V"](https://sketchfab.com/3d-models/saturn-v-88f68de3b3e9435582560e02a52b325d) by BoldlyBuilding (CC BY 4.0), unzipped into `saturnv/` | One part per stage, each in the stage's own frame: +Y up, metres. `S-IC`: y = 0 at the base of its thrust structure, the F-1 nozzles 3.24 m below. `IST` (the S-II's aft interstage) and `S-II`: y = 0 at the bottom of the interstage. `S-IVB` (with the instrument unit): y = 0 at the top of the cone between it and the S-II. |

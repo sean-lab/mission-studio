@@ -263,6 +263,23 @@ const RECIPES = {
       'JWST-silver-sm': SKIN, 'JWST-silver-fl': SKIN, 'JWST-silver2-fl': SKIN, 'JWST-greyfla-fl': SKIN, 'whitepaint_lambert': PAINT, 'JWST-SolarPanel-22': { ...PAINT, color: [0.7, 0.76, 0.88] }, 'JWST-bronze-sm': SKIN, 'Default': SKIN,
     },
   },
+  // Orion crew module: NASA's printable model (NASA 3D Resources, 3D Printing/Orion Capsule), the capsule without its forward
+  // bay cover: the back shell with its window wells, hatch and thruster ports, the heat shield, and the open forward bay
+  // with the docking tunnel and the parachutes' mortars. One STL shell without materials or texture coordinates, 16.31
+  // units across (5.02 m), its heat shield's apex at y = −2.6. Frame: the app's crew module, +Y up the axis, the apex at
+  // y = −0.52. Split by where each triangle lies: `shield` below the shoulder, `bay` above the back shell's rim, and on the
+  // cone between them `shell` (with texture coordinates round the cone, for the app's tile pattern) or, where the
+  // surface is sunk more than a few centimetres below the cone, `recess`.
+  orion_cm: {
+    nasa: '3D Printing/Orion Capsule/Orion Capsule (no fbc).stl',
+    stl: { scale: 2.51 / 8.155, y: [-2.6, -0.52], crease: 38,
+      // the cone's radius at height y (m): 2.51 at the shoulder, 1.44 at the rim of the forward bay
+      // (a recess is a facet all of whose corners are sunk: the walls that climb back to the skin stay skin, so its edge is clean)
+      part: ([x, y, z], V) => { const sunk = ([vx, vy, vz]) => 2.51 - (vy - 0.2) * 0.604 - Math.hypot(vx, vz) > 0.045; return y < 0.1 ? 'shield' : y > 2.0 ? 'bay' : V.every(sunk) ? 'recess' : 'shell'; },
+      uv: { shell: ([x, y, z]) => [Math.atan2(z, x) / (2 * Math.PI) + 0.5, (y - 0.1) / 1.9] },
+      materials: { shield: { color: [0.2, 0.15, 0.11], metal: 0, rough: 0.9 }, shell: { color: [0.72, 0.74, 0.78], metal: 0.62, rough: 0.38 }, recess: { color: [0.03, 0.035, 0.04], metal: 0.2, rough: 0.35 }, bay: { color: [0.5, 0.52, 0.55], metal: 0.5, rough: 0.5 } } },
+    simplify: 0.0008,
+  },
 };
 
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
@@ -278,6 +295,7 @@ for (const name of names.length ? names : Object.keys(RECIPES)) {
   const R = RECIPES[name]; if (!R) throw new Error('no recipe ' + name);
   const kind = R.nasa ? 'nasa' : 'dl', dir = SRC[kind];
   if (!dir) { if (names.length) throw new Error(`${name}: needs --${kind}`); console.log(`${name}: skipped (no --${kind})`); continue; }
+  if (R.stl) { await buildStl(name, R, path.join(dir, R.nasa || R.dl)); continue; }
   const doc = await io.read(path.join(dir, R.nasa || R.dl)), root = doc.getRoot(), scene = root.listScenes()[0];
   if (R.assembly) { await buildAssembly(name, R, doc); continue; }
   if (R.frame) { await buildScan(name, R, doc); continue; }
@@ -380,6 +398,48 @@ for (const name of names.length ? names : Object.keys(RECIPES)) {
 // A large assembly kept whole (one part, one primitive per material): drop the subtrees R.drop names, bake the rest into the
 // vehicle's frame (R.frame, column-major, from the file's world frame), shift it so that R.anchor.node's forward (+Y) face
 // lands on R.anchor.at, join by material, simplify, shrink the textures, compress.
+// A printable model: one binary STL shell, no materials. Scaled and set in the app's frame (S.scale, S.y: [the file's y,
+// where it goes]), split into one primitive per surface (S.part, by triangle centre, in metres) with a plain material each
+// (S.materials) and, where S.uv names the surface, texture coordinates. An STL has a normal per facet only: vertex normals
+// are averaged over the facets that meet at a point within S.crease degrees of each other, so curved skin shades smoothly
+// and edges stay sharp. One part, named after the recipe's last word (`cm`).
+async function buildStl(name, R, file) {
+  const S = R.stl, b = fs.readFileSync(file), n = b.readUInt32LE(80); if (b.length !== 84 + n * 50) throw new Error(name + ': not a binary STL');
+  const P = new Float32Array(n * 9), FN = new Float32Array(n * 3), key = new Array(n * 3), at = new Map(), dy = S.y[1] - S.y[0] * S.scale;
+  for (let t = 0; t < n; t++) {
+    for (let k = 0; k < 9; k++) P[t * 9 + k] = b.readFloatLE(84 + t * 50 + 12 + k * 4) * S.scale + (k % 3 === 1 ? dy : 0);
+    const [ax, ay, az, bx, by, bz, cx, cy, cz] = P.subarray(t * 9, t * 9 + 9), ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
+    FN[t * 3] = uy * vz - uz * vy; FN[t * 3 + 1] = uz * vx - ux * vz; FN[t * 3 + 2] = ux * vy - uy * vx; // (length = twice the facet's area: larger facets weigh more)
+    for (let c = 0; c < 3; c++) { const q = [0, 1, 2].map(k => Math.round(P[t * 9 + c * 3 + k] * 2e4)).join(','); key[t * 3 + c] = q; (at.get(q) || at.set(q, []).get(q)).push(t); }
+  }
+  const cosC = Math.cos(S.crease * Math.PI / 180), len = t => Math.hypot(FN[t * 3], FN[t * 3 + 1], FN[t * 3 + 2]) || 1e-30;
+  const doc = new (await import('@gltf-transform/core')).Document(), buf = doc.createBuffer(), scene = doc.createScene(), by = {};
+  for (let t = 0; t < n; t++) {
+    const c = [0, 1, 2].map(k => (P[t * 9 + k] + P[t * 9 + 3 + k] + P[t * 9 + 6 + k]) / 3), part = S.part(c, [0, 1, 2].map(k => [P[t * 9 + k * 3], P[t * 9 + k * 3 + 1], P[t * 9 + k * 3 + 2]])); if (!part) continue;
+    const o = (by[part] ||= { pos: [], nor: [], uv: [] }), lt = len(t), uvf = S.uv && S.uv[part], us = [];
+    for (let k = 0; k < 3; k++) {
+      let nx = 0, ny = 0, nz = 0;
+      for (const q of at.get(key[t * 3 + k])) { const d = (FN[q * 3] * FN[t * 3] + FN[q * 3 + 1] * FN[t * 3 + 1] + FN[q * 3 + 2] * FN[t * 3 + 2]) / (len(q) * lt); if (d >= cosC) { nx += FN[q * 3]; ny += FN[q * 3 + 1]; nz += FN[q * 3 + 2]; } }
+      const l = Math.hypot(nx, ny, nz) || 1; o.pos.push(P[t * 9 + k * 3], P[t * 9 + k * 3 + 1], P[t * 9 + k * 3 + 2]); o.nor.push(nx / l, ny / l, nz / l);
+      if (uvf) us.push(uvf([P[t * 9 + k * 3], P[t * 9 + k * 3 + 1], P[t * 9 + k * 3 + 2]]));
+    }
+    if (uvf) { const m = Math.max(us[0][0], us[1][0], us[2][0]); for (const u of us) o.uv.push(m - u[0] > 0.5 ? u[0] + 1 : u[0], 1 - u[1]); } // (a triangle across the seam keeps to one side of it)
+  }
+  const mesh = doc.createMesh('cm');
+  for (const [part, o] of Object.entries(by)) {
+    const M = S.materials[part], mat = doc.createMaterial(name + '-' + part).setBaseColorFactor([...M.color, 1]).setMetallicFactor(M.metal).setRoughnessFactor(M.rough);
+    const prim = doc.createPrimitive().setMaterial(mat).setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(new Float32Array(o.pos)).setBuffer(buf)).setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(new Float32Array(o.nor)).setBuffer(buf));
+    if (o.uv.length) prim.setAttribute('TEXCOORD_0', doc.createAccessor().setType('VEC2').setArray(new Float32Array(o.uv)).setBuffer(buf));
+    mesh.addPrimitive(prim);
+  }
+  const g = doc.createNode('cm'); g.addChild(doc.createNode('cm-mesh').setMesh(mesh)); scene.addChild(g);
+  await doc.transform(weld());
+  if (R.simplify) for (const prim of mesh.listPrimitives()) simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio: 0, error: R.simplify, lockBorder: true });
+  await doc.transform(prune({ keepAttributes: true }), meshopt({ encoder: MeshoptEncoder, level: 'medium' })); // (the shell's texture coordinates stay: the app brings the texture)
+  const out = path.join(OUT, name + '.glb'); await io.write(out, doc);
+  console.log(`${name}: ${(fs.statSync(out).size / 1024).toFixed(0)} KB, ${Object.entries(by).map(([p, o]) => p + ' ' + o.pos.length / 9).join(', ')} triangles before simplifying, ${mesh.listPrimitives().reduce((s, p) => s + p.getIndices().getCount() / 3, 0)} after → ${path.relative(process.cwd(), out)}`);
+}
+
 async function buildAssembly(name, R, doc) {
   const root = doc.getRoot(), scene = root.listScenes()[0];
   for (const e of root.listExtensionsUsed()) if (e.extensionName === 'KHR_draco_mesh_compression') e.dispose(); // compressed again with meshopt

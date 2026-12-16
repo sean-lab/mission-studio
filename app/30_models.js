@@ -151,6 +151,7 @@ function preloadDetailedModels(md) {
     const L = cf.label || {}, sc = L.sc || o.model, parts = L.parts || [];
     if ((sc === 'apollo' || sc === 'apolloCSM') && parts.some(p => p === 'lander' || p === 'descent' || p === 'ascent')) want.add('apollo_lm');
     if (sc === 'msl' && (parts.includes('lander') || (parts.includes('aeroshell') && L.hs === false))) want.add('perseverance'); // (the rover shows once the heat shield is gone)
+    if (sc === 'orion' || sc === 'capsuleHab' || (L.launcher && L.sc === 'orion')) want.add('orion_cm');
     if (o.model === 'shuttle') want.add('orbiter');
     if (L.orbiter) orbiterLivery(L.orbiter); // the flight's orbiter in its markings (the stack's and the orbiter's own configurations)
     if (o.model === 'iss') want.add('iss');
@@ -264,13 +265,32 @@ function orionSkinMat() {
     return new THREE.MeshStandardMaterial({ map: t, roughness: 0.38, metalness: 0.62 });
   });
 }
-function orionCM(withLAS) {
-  const g = new THREE.Group(), R0 = 2.51, av = mat('#6f5c49', 'dark');
+// the back shell's tiles alone, for NASA's model of the capsule (its windows, hatch and thruster ports are in the geometry)
+function orionTileMat() {
+  return lnMat('orion-tiles', () => {
+    const t = skinTex(2048, 1024, (g, w, h) => {
+      g.fillStyle = '#aeb3ba'; g.fillRect(0, 0, w, h);
+      lnSeed = 61; const rows = 12;
+      for (let r = 0; r < rows; r++) { const n = 64, off = (r % 2) * 0.5; for (let c = -1; c < n; c++) { const v = 168 + Math.floor(lnRnd() * 26); g.fillStyle = `rgb(${v},${v + 3},${v + 8})`; g.fillRect(((c + off) / n) * w + 1, (r / rows) * h + 1, w / n - 2, h / rows - 2); } }
+    });
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.38, metalness: 0.62 });
+  });
+}
+// The crew module. Drawn with NASA's model of the capsule (assets/orion_cm.glb, built by tools/models from NASA's printable
+// model: the back shell with its window wells, hatch and thruster ports, the heat shield, the open forward bay with the
+// docking tunnel and the parachutes' mortars) over the built-in shape. cover: the forward bay cover, the top of the cone,
+// which is on until the parachutes come out.
+function orionCM(withLAS, cover = true) {
+  const g = new THREE.Group(), R0 = 2.51, av = mat('#6f5c49', 'dark'), own = new THREE.Group();
   const hs = []; for (let i = 0; i <= 10; i++) { const r = 2.47 * i / 10; hs.push([r, -0.52 + (6.0 - Math.sqrt(36 - r * r))]); } // the blunt heat shield: part of a 6 m sphere
-  hs.push([R0, 0.04], [R0, 0.14]); g.add(lathe(hs, av));
-  const shell = lathe([[R0, 0.14], [2.47, 0.22], [0.98, 2.62], [0.8, 3.0]], orionSkinMat(), 64); shell.rotation.y = Math.PI; g.add(shell); // 32.5° from the axis
-  g.add(lathe([[0.8, 3.0], [0.74, 3.1], [0.5, 3.16], [0, 3.17]], mat('#b9bec4', 'metal')));
-  const ring = cyl(0.58, 0.58, 0.14, mat('#3b3e43', 'metal'), 32); ring.position.y = 3.16; g.add(ring); // the docking hatch's ring
+  hs.push([R0, 0.04], [R0, 0.14]); own.add(lathe(hs, av));
+  const shell = lathe([[R0, 0.14], [2.47, 0.22], [0.98, 2.62], [0.8, 3.0]], orionSkinMat(), 64); shell.rotation.y = Math.PI; own.add(shell); // 32.5° from the axis
+  const topOn = to => { to.add(lathe([[0.8, 3.0], [0.74, 3.1], [0.5, 3.16], [0, 3.17]], mat('#b9bec4', 'metal'))); const ring = cyl(0.58, 0.58, 0.14, mat('#3b3e43', 'metal'), 32); ring.position.y = 3.16; to.add(ring); }; // the docking hatch's ring
+  topOn(own);
+  g.add(detailPart('orion_cm', 'cm', own, { extra: d => {
+    d.traverse(o => { if (o.isMesh && o.material && o.material.name === 'orion_cm-shell') o.material = orionTileMat(); });
+    if (cover) { const fbc = lathe([[1.46, 1.98], [0.8, 3.0]], orionTileMat(), 64); d.add(fbc); const lip = cyl(1.47, 1.47, 0.03, mat('#3b3e43', 'metal'), 64, true); lip.position.y = 1.97; d.add(lip); topOn(d); }
+  } }));
   if (withLAS) {
     const fair = cyl(2.6, 0.7, 3.9, mat('#ecebe6')); fair.position.y = -0.1; g.add(fair);
     const tower = cyl(0.45, 0.45, 9.0, mat('#ecebe6')); tower.position.y = 3.8; g.add(tower);
@@ -386,7 +406,7 @@ function buildSC(model, parts, flags = {}) {
     }
     case 'orion': {
       if (has('orbiter')) { inner = stackParts([{ g: orionESM(false), len: 4.6, mount: 'ESM' }, { g: orionCM(false), len: 3.5 }]); mounts.push(...inner.userData.mounts); }
-      else if (has('capsule')) { inner = orionCM(false); inner.userData.chuteY = 3.4; inner.userData.capsuleR = 2.5; }
+      else if (has('capsule')) { inner = orionCM(false, !flags.chutes); inner.userData.chuteY = flags.chutes ? 2.75 : 3.4; inner.userData.capsuleR = 2.5; } // (the forward bay cover goes when the parachutes come out)
       else if (has('service')) inner = orionESM(false);
       break;
     }
@@ -560,7 +580,7 @@ function modelForConfig(cfgL, objModel) {
     gg.userData = { len: y, mounts }; g = gg; }
   else if (c.key === 'stage') g = buildStageOnly(c.launcher, c.stage, c.withAdapter, c.variant);
   else if (c.key === 'ist') g = buildInterstage(c.launcher);
-  else if (c.key === 'capsule') g = buildSC(c.sc, ['capsule'], c.sc === 'vostok' ? c : {});
+  else if (c.key === 'capsule') g = buildSC(c.sc, ['capsule'], c.sc === 'vostok' || c.sc === 'orion' ? c : {});
   else g = buildSC(c.sc || objModel, c.parts, c);
   return finishModel(g);
 }
