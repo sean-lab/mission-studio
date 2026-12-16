@@ -412,7 +412,7 @@ function simulateDescent(opt) {
 
 // ---------------------------------------------------------------------------
 // ATMOSPHERIC ENTRY.  opt: body, t0, r0, v0 (body-centred ECL), m0, diam, cd, LD, rn, bank (deg),
-// skip (bool), chutes ('apollo'|'orion'|'probe'|'none'), edl (Mars descent config), siteElev, landing {Tmax, isp...}
+// skip (bool), chutes ('apollo'|'orion'|'probe'|'vostok'|'none'), edl (Mars descent config), siteElev, landing {Tmax, isp...}
 // ---------------------------------------------------------------------------
 function simulateEntry(opt) {
   // a sky crane lands its rover with the descent stage hanging above it: the stage, whose path this is, stops edl.hang up
@@ -456,6 +456,14 @@ function simulateEntry(opt) {
     let bankNow = bank;
     if (skipPhase === 1) bankNow = 0;
     if (skipPhase >= 2) bankNow = (opt.bank2 ?? 60) * DEG;
+    if (opt.chutes === 'vostok' && body === 'earth') {
+      // Vostok: at 7 km the hatch is blown off and the cosmonaut ejects, to land on a parachute of their own; the capsule's
+      // parachute opens at 2.5 km. A cosmonaut is flown with the same code, under an open canopy from the start
+      // (opt.chute: { alt — km where the canopy opens, area — its drag area m², eject — km where the pilot leaves, or null }).
+      const C = opt.chute || { alt: 2.5, area: 390, eject: 7.0 };
+      if (C.eject != null && !opt._eject && alt < C.eject && vrn < 0.4) { opt._eject = true; evt('Hatch off — the cosmonaut ejects', 'At 7 km the hatch is blown away and, two seconds later, the ejection seat fires. The capsule comes down too hard under its parachute for a person inside, so the cosmonaut lands separately.', 'sep'); }
+      if (chuteState === 0 && alt < C.alt) { chuteState = 2; tChute = t; if (C.eject != null) evt('Capsule parachute', 'The descent module’s own parachute opens at 2.5 km and lowers it at about 10 m/s.', 'chute'); }
+    } else
     if (opt.chutes && opt.chutes !== 'none' && body === 'earth') {
       const drogueAlt = opt.chutes === 'apollo' ? 7.3 : (opt.chutes === 'orion' ? 7.6 : 10.0);
       const mainAlt = opt.chutes === 'apollo' ? 3.0 : (opt.chutes === 'orion' ? 2.9 : 5.0);
@@ -489,7 +497,7 @@ function simulateEntry(opt) {
       else CdAnow = CdA + inf * Math.PI * (edl.chute.diam / 2) ** 2 * edl.chute.cd;
     } else if (chuteState === 2) {
       const inf = clamp((t - tChute) / 5, 0, 1);
-      CdAnow = CdA + 28 + inf * (opt.chutes === 'orion' ? 1900 : 1200);
+      CdAnow = opt.chutes === 'vostok' ? CdA + inf * (opt.chute ? opt.chute.area : 390) : CdA + 28 + inf * (opt.chutes === 'orion' ? 1900 : 1200);
     } else if (chuteState === 3) CdAnow = 0.8 * Math.PI * 1.5 * 1.5;
     if (opt.propulsiveLanding && chuteState === 0) CdAnow = opt.propulsiveLanding.bellyCdA || CdA;
     // --- forces (closure so RK4 re-evaluates aero at intermediate states)

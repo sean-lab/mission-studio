@@ -1,13 +1,13 @@
 {
   "name": "mission-studio",
-  "version": "1.30.2",
+  "version": "1.31.0",
   "description": "3D mission simulator — Space Shuttle, Moon and Mars — with real launch vehicles, solved trajectories, live telemetry and storyboard capture.",
   "license": "MIT",
   "private": true,
   "scripts": {
     "build": "node build.js",
     "serve": "python3 -m http.server -d dist 8000",
-    "test": "node test/t_core.js && node test/t_lunar.js && node test/t_mission.js && node test/t_jwst_data.js && node test/t_halo.js && node test/t_mission.js jwst"
+    "test": "node test/t_core.js && node test/t_lunar.js && node test/t_mission.js && node test/t_jwst_data.js && node test/t_halo.js && node test/t_vostok.js && node test/t_mission.js jwst"
   },
   "engines": { "node": ">=18" }
 }

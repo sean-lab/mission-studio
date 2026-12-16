@@ -53,6 +53,7 @@ function engineLayout(eng) {
     case 'octaweb': out.push([0, 0]); for (let k = 0; k < 8; k++) out.push([s * Math.cos(k * Math.PI / 4), s * Math.sin(k * Math.PI / 4)]); break;
     case 'raptor33': for (let k = 0; k < 3; k++) out.push([s * 0.22 * Math.cos(k * TAU / 3), s * 0.22 * Math.sin(k * TAU / 3)]); for (let k = 0; k < 10; k++) out.push([s * 0.58 * Math.cos(k * TAU / 10), s * 0.58 * Math.sin(k * TAU / 10)]); for (let k = 0; k < 20; k++) out.push([s * 0.95 * Math.cos(k * TAU / 20 + 0.1), s * 0.95 * Math.sin(k * TAU / 20 + 0.1)]); break;
     case 'ship6': for (let k = 0; k < 3; k++) out.push([s * 0.32 * Math.cos(k * TAU / 3), s * 0.32 * Math.sin(k * TAU / 3)]); for (let k = 0; k < 3; k++) out.push([s * 0.9 * Math.cos(k * TAU / 3 + Math.PI / 3), s * 0.9 * Math.sin(k * TAU / 3 + Math.PI / 3), 1]); break;
+    case 'ring': for (let k = 0; k < (eng.n || 4); k++) out.push([(eng.ringR || s) * Math.cos(k * TAU / (eng.n || 4) + Math.PI / 4), (eng.ringR || s) * Math.sin(k * TAU / (eng.n || 4) + Math.PI / 4)]); break;
     default: out.push([0, 0]);
   }
   return out;
@@ -434,6 +435,7 @@ function buildSC(model, parts, flags = {}) {
       else { inner = cap(); inner.userData.chuteY = 2.6; inner.userData.capsuleR = 1.85; } // the capsule by itself, for entry and landing
       break;
     }
+    case 'vostok': { inner = vostokModel(has, flags, mounts); break; } // app/3f_vostok.js
     case 'chandrayaan': {
       if (has('orbiter')) { inner = new THREE.Group(); inner.add(probeBus(2.0, 1.6, 2.0)); const w = solarWing(4.0, 1.4, 2); w.position.set(1.0, 0.8, 0); inner.add(w); const l = sampleLander(true); l.position.y = 1.6 + 1.2; inner.add(l); mounts.push({ y: -0.2, r: 0.3, tag: 'PM' }); }
       else { inner = sampleLander(true); inner.userData.footY = -1.2; if (!flags.landed) mounts.push({ y: -0.7, r: 0.35, tag: 'LDR' }); }
@@ -443,7 +445,7 @@ function buildSC(model, parts, flags = {}) {
   if (!inner) { inner = probeBus(1.5, 1.5, 1.5, '#c9a043'); inner.userData.len = 1.5; mounts.push({ y: 0, r: 0.3, tag: 'any' }); }
   g.add(inner);
   const iu = inner.userData;
-  g.userData = { len: iu.len || 2, mounts, footY: iu.footY, chuteY: iu.chuteY, capsuleR: iu.capsuleR, dgb: iu.dgb, yc0: iu.yc0, animate: iu.animate };
+  g.userData = { len: iu.len || 2, mounts, footY: iu.footY, chuteY: iu.chuteY, capsuleR: iu.capsuleR, dgb: iu.dgb, yc0: iu.yc0, animate: iu.animate, chuteSpec: iu.chuteSpec };
   return g;
 }
 // stowed spacecraft on top of an upper stage (inside adapters / fairings)
@@ -473,6 +475,7 @@ function buildStowed(model, rBelow, fl = {}) {
     const sc = buildSC(model, ['orbiter'], { stowed: true }); sc.position.y = 1.0; g.add(sc);
     g.userData = { len: 1.0 + sc.userData.len, mounts: [] }; return g;
   }
+  if (model === 'vostok') { const sc = buildSC(model, ['capsule', 'service'], { stowed: true }); sc.position.y = 0.45; g.add(sc); g.userData = { len: 0.45 + sc.userData.len, mounts: sc.userData.mounts.map(m => ({ ...m, y: m.y + 0.45 })) }; return g; } // straight on the Blok E, the braking engine in its top
   if (model === 'mariner') { // on the Agena's adapter (app/35_atlas.js), the panels folded up
     const sc = buildSC(model, ['orbiter'], { stowed: true }); sc.position.y = 0.35; g.add(sc);
     g.userData = { len: 0.35 + 2.89, mounts: sc.userData.mounts.map(m => ({ ...m, y: m.y + 0.35 })) }; return g;
@@ -557,7 +560,7 @@ function modelForConfig(cfgL, objModel) {
     gg.userData = { len: y, mounts }; g = gg; }
   else if (c.key === 'stage') g = buildStageOnly(c.launcher, c.stage, c.withAdapter, c.variant);
   else if (c.key === 'ist') g = buildInterstage(c.launcher);
-  else if (c.key === 'capsule') g = buildSC(c.sc, ['capsule'], {});
+  else if (c.key === 'capsule') g = buildSC(c.sc, ['capsule'], c.sc === 'vostok' ? c : {});
   else g = buildSC(c.sc || objModel, c.parts, c);
   return finishModel(g);
 }

@@ -121,7 +121,7 @@ function noseDirection(c, s, t, cfgL, act) {
   // the seconds between one stage letting go and the next lighting up: the stack holds the attitude its guidance commands
   const asc = c.o.id === 'ship' && c.o.segs[0];
   if (cfgL && cfgL.key === 'launch' && !s.pad && asc && t > asc.t0 && t < asc.t1 && s.dir && vnorm(s.dir) > 0.5) return att(vunit(s.dir), upR);
-  if (cfgL && (cfgL.key === 'capsule' || (cfgL.parts && (cfgL.parts.includes('aeroshell') || cfgL.parts.includes('backshell'))))) {
+  if (cfgL && (cfgL.key === 'capsule' || (cfgL.parts && (cfgL.parts.includes('aeroshell') || cfgL.parts.includes('backshell') || cfgL.parts.includes('pilot'))))) {
     if (cfgL.chutes || cfgL.chute || ex.chute) return att(up, vperp(up)); // hanging under its parachute (a backshell let go keeps its own)
     const vv = alt < 200 ? vAir : vD; return att(vscale(vunit(vv), -1), upR);
   }
@@ -280,8 +280,9 @@ function updateCraft(c, t, camPos) {
     if (c.chute) { c.node.remove(c.chute); disposeTree(c.chute); c.chute = null; }
     if (chKey) {
       const capR = model.userData.capsuleR || 2; const dgb = model.userData.dgb;
-      const n = dgb ? 1 : (ch >= 2 ? (capR > 1.5 ? 3 : 1) : 2);
-      const diam = dgb ? (c.o.model === 'msl' ? 21.5 : 16) : ch >= 2 ? (capR > 2.2 ? 35 : capR > 1.5 ? 25.4 : 9) : (capR > 1.5 ? 5 : 2);
+      const sp = model.userData.chuteSpec && model.userData.chuteSpec[ch >= 2 ? 2 : 1]; // a model's own canopies: [how many, metres across]
+      const n = sp ? sp[0] : dgb ? 1 : (ch >= 2 ? (capR > 1.5 ? 3 : 1) : 2);
+      const diam = sp ? sp[1] : dgb ? (c.o.model === 'msl' ? 21.5 : 16) : ch >= 2 ? (capR > 2.2 ? 35 : capR > 1.5 ? 25.4 : 9) : (capR > 1.5 ? 5 : 2);
       c.chute = makeChutes(dgb ? 'dgb' : 'ring', n, diam, capR); c.chute.position.y = (model.userData.chuteY || 3) - model.userData.yc + (c.yOff || 0); c.node.add(c.chute);
     }
     c.chuteKey = chKey;

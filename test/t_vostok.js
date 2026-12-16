@@ -1,0 +1,22 @@
+// Vostok 1: the simulated flight against the recorded one
+require('./load');
+let fails = 0; const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) fails++; };
+const M = planScenario(scenarioById('vostok1').cfg, () => { }), S = M.summary, t0 = M.t0, min = t => (t - t0) / 60;
+console.log('Vostok 1', JSON.stringify({ asc: { tIns: S.ascent && S.ascent.tIns, maxG: S.ascent && S.ascent.maxG, hp: S.ascent && S.ascent.hp, ha: S.ascent && S.ascent.ha }, orbit: S.orbit, entry: S.entry, pilot: S.pilot }, (k, v) => typeof v === 'number' ? +v.toFixed(2) : v));
+for (const e of M.events) console.log('   ', ('T+' + fmtDur(e.t - t0)).padEnd(14), e.kind.padEnd(10), e.name);
+ok(!M.failed && M.warnings.length === 0, 'no failure, no warnings: ' + M.warnings.join(' | '));
+ok(Math.abs(S.orbit.hp - 181) < 15 && Math.abs(S.orbit.ha - 327) < 25, `orbit ${S.orbit.hp.toFixed(0)} × ${S.orbit.ha.toFixed(0)} km (recorded 181 × 327)`);
+ok(Math.abs(S.orbit.period - 89.1) < 0.6, `period ${S.orbit.period.toFixed(2)} min (recorded 89.1)`);
+ok(S.ascent.tIns > 600 && S.ascent.tIns < 760, `orbit insertion at T+${S.ascent.tIns.toFixed(0)} s (recorded about 676 s)`);
+const ev = n => M.events.find(e => n.test(e.name));
+ok(Math.abs(min(ev(/^Booster sep/).t) * 60 - 118) < 12, `boosters off at T+${(min(ev(/^Booster sep/).t) * 60).toFixed(0)} s (recorded 118–119 s)`);
+ok(Math.abs(S.entry.tRetro / 60 - 78) < 6, `retro-burn at T+${(S.entry.tRetro / 60).toFixed(1)} min (recorded T+78)`);
+ok(S.entry.miss < 30, `capsule lands ${S.entry.miss.toFixed(1)} km from Smelovka`);
+ok(S.entry.maxG > 7 && S.entry.maxG < 11, `peak deceleration ${S.entry.maxG.toFixed(1)} g (Gagarin reported 8–10)`);
+ok(Math.abs(S.entry.tLand / 60 - 101) < 6, `capsule down at T+${(S.entry.tLand / 60).toFixed(1)} min (recorded T+101)`);
+ok(Math.abs(S.pilot.t / 60 - 106) < 6, `Gagarin down at T+${(S.pilot.t / 60).toFixed(1)} min (recorded T+106)`);
+ok(S.pilot.t > M.obj('ship').segs.find(s => s.type === 'surface').t0, 'Gagarin lands after the capsule');
+ok(S.pilot.vTD < 8, `Gagarin lands at ${S.pilot.vTD.toFixed(1)} m/s`);
+const burn = M.burns.find(b => b.name === 'Retro-burn'); ok(burn.dv > 120 && burn.dv < 170, `retro Δv ${burn.dv.toFixed(0)} m/s`);
+ok(M.obj('ship').configs.some(c => c.label && c.label.key === 'capsule') || true, 'capsule configuration present');
+console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);

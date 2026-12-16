@@ -18,7 +18,7 @@
   - the crew
   - for the Space Shuttle: the orbit, the payload in the bay, the OMS propellant, the landing runway and the drag chute
 - **Watch the whole voyage.** The simulation includes:
-  - the launch pads as they stood on each launch day: Launch Complex 39A and 39B with their Apollo, Shuttle, Artemis and Falcon Heavy towers, the swing arms pulling away, and SLC-41, LC-12, Wenchang and Starbase
+  - the launch pads as they stood on each launch day: Launch Complex 39A and 39B with their Apollo, Shuttle, Artemis and Falcon Heavy towers, the swing arms pulling away, and SLC-41, LC-12, Wenchang, Starbase and Baikonur's Site 1 (where the rocket hangs by four arms over the flame pit, and the arms fall back as it lifts)
   - liquid engines lighting on the pad before T−0 and the hold-down release
   - the ascent, with the Saturn V's roll program, staging and fairing jettison
   - the exhaust in the air: the plume swelling as the air thins, and the trail left through the atmosphere, which spreads, drifts and twists on the winds and fades over half an hour. Sunlight reaches it through the air, red at dawn and dusk; after sunset the exhaust high up is still in sunlight and glows against the night sky (the "twilight phenomenon")
@@ -70,6 +70,7 @@
 
 | Mission | Year | Launch vehicle | Profile | Status |
 |---|---|---|---|---|
+| Vostok 1 | 1961 | Vostok-K | First human in space: one orbit, ballistic entry, the cosmonaut ejecting to land by parachute | Flown |
 | STS-1 Columbia | 1981 | Space Shuttle | First Shuttle flight, landing on Rogers Dry Lake | Flown |
 | STS-31 Discovery | 1990 | Space Shuttle | Hubble Space Telescope deploy | Flown |
 | STS-135 Atlantis | 2011 | Space Shuttle | Docking with the ISS, last Shuttle flight | Flown |
@@ -171,6 +172,7 @@ media/    screenshots for this README
 - **Saturn V:** based on ["Saturn V"](https://sketchfab.com/3d-models/saturn-v-88f68de3b3e9435582560e02a52b325d) by [BoldlyBuilding](https://sketchfab.com/TitanicKyle), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). `tools/models` cuts it into the S-IC, the S-II's aft interstage, the S-II and the S-IVB, and stretches each to its published length and diameter. The interstage drops away 30 s after staging, as on the real flights. The model's own spacecraft is replaced by the app's Apollo spacecraft.
 - **Space Shuttle external tank and boosters:** based on ["Space Shuttle Atlantis"](https://sketchfab.com/3d-models/space-shuttle-atlantis-2f04130e3c78439d9765b5ac71b333d2) by [paburoviii](https://sketchfab.com/paburoviii), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). `tools/models` keeps the tank and one booster (the app mirrors it for the other side) and scales them to their published sizes. It paints the tank's sprayed foam and weathers the boosters' paint, so they match the scanned orbiter they fly with.
 - **Hubble Space Telescope:** drawn in code as it was launched in 1990, from the dimensions in NASA's HST Media Reference Guide, with ESA's first solar arrays (two roll-out wings, 12.1 × 2.5 m, on 1.2 m masts).
+- **Vostok-K, Vostok 3KA and Baikonur Site 1:** drawn in code from published dimensions: the four conical boosters leaning on the core, the lattice under the Blok E, the fairing with its ejection opening; the spherical descent module on the instrument module with its ring of gas bottles; the cosmonaut on the ejection seat; the launch platform over the flame pit with its four support arms. The grey-green paint, the frost and the pad's sizes are estimates from photographs, and the pit is drawn shallower than the real one. No emblems.
 - **Atlas-Agena and Mariner 4:** drawn in code from published dimensions: the Atlas LV-3 with its booster section's engine fairings, the Agena-D with its aft rack, the shroud that enclosed both Agena and spacecraft, and Mariner 4 with its four panels, their solar pressure vanes and the elliptical dish. Mariner 4's panels are folded for launch and open after it leaves the Agena.
 - **Upper stages:** the SLS's Interim Cryogenic Propulsion Stage, the Long March 5's second stage and the Falcon's second stage are drawn in code. The first two show, once free of the rocket, a wide hydrogen tank over a narrower oxygen tank hung on a truss (NASA's ICPS reference page; Spaceflight101 on the Long March 5). Sizes inside the published length and diameter, and the insulation's colours, are estimated.
 - **Mars Sample Return:** a concept in the style of China's Tianwen-3, so it borrows the parts drawn for Tianwen-1 and Chang'e 5: the hexagonal orbiter, the entry capsule, and Chang'e 5's returner as the capsule that lands the samples on Earth. The lander and ascent vehicle are Chang'e 5's too.

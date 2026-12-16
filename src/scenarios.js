@@ -221,6 +221,31 @@ const SCENARIOS = [
   },
   // ------------------------------------------------------------------ EARTH ORBIT (Space Shuttle)
   {
+    id: 'vostok1', title: 'Vostok 1', year: 1961, agency: 'USSR', status: 'Flown', crewed: true, dest: 'earth', tag: 'First human in space',
+    blurb: 'On 12 April 1961 Yuri Gagarin rode a Vostok-K from the Kazakh steppe into orbit, went once round the Earth in a 2.3 m sphere he could not steer, and came down by parachute on a field near the Volga, 106 minutes after he left.',
+    crewNames: 'Yuri Gagarin',
+    real: { 'Launch': '1961-04-12 06:07 UTC (09:07 Moscow), Site 1, Tyuratam (Baikonur)', 'Orbit': '181 × 327 km, 64.95°, 89.1 min — the last stage cut off half a second late, leaving the apogee about 100 km higher than planned', 'Retro-burn': '07:25 UTC, about 40 s, off the west coast of Africa', 'Landing': 'Capsule 07:48 UTC, Gagarin 07:53 UTC by his own parachute, near Smelovka, 26 km south-west of Engels', 'Duration': '106 minutes (announced as 108 at the time)', 'Spacecraft': 'Vostok 3KA No. 3, 4,725 kg; call sign “Kedr” (Cedar)' },
+    cfg: {
+      name: 'Vostok 1', profile: 'orbit-capsule', dest: 'earth', launcher: 'vostokK', spacecraft: 'vostok3KA', crew: 1, shipName: 'Vostok 1 “Kedr”', pilotName: 'Yuri Gagarin',
+      site: 'BAIKONUR1', launch: '1961-04-12T06:07:00Z', incl: 64.95, parking: { hp: 181, ha: 327 }, sepAfter: 10,
+      sepDesc: 'Ten seconds after the Blok E shuts down, Vostok is pushed free. The engine ran half a second too long: the orbit’s high point is about 100 km above the plan, high enough that, had the retro-engine failed, the air would not have brought him down within the ten days his supplies would last.',
+      retro: { met: 78 * 60, dur: 42, sepDelay: 600, sepPhase: 'tumbling, the two modules still joined',
+        sepDesc: 'The modules should have parted ten seconds after the burn. A bundle of wires held them together for about ten minutes, the pair tumbling, until the first heat of entry burned it through. Gagarin reported that all was well.' },
+      retroDesc: 'The automatic system turns the ship tail-first by its Sun sensor and fires the braking engine. Gagarin has the code to take manual control sealed in an envelope; he does not need it.',
+      landing: { lat: 51.27, lon: 45.997, name: 'Smelovka, near Engels on the Volga' },
+      landName: 'The capsule lands', landDesc: 'The empty descent module comes down hard in a ploughed field.',
+      pilotLandName: 'Gagarin lands', pilotLandDesc: 'Gagarin comes down under his own canopy near the village of Smelovka. A farm worker and her granddaughter, the first people to meet him, see a figure in an orange suit and white helmet walking toward them.',
+      orbitPhaseName: 'Once round the Earth',
+      scripted: [
+        { met: 0.05, name: '“Poyekhali!”', desc: 'As the rocket leaves the pad Gagarin calls out “Poyekhali!” — “Off we go!”', kind: 'photo' },
+        { met: 14, name: 'Out of range of Soviet stations', desc: 'Vostok passes out of radio range of the ground stations in the Soviet Far East and heads out over the Pacific. Gagarin reports that he feels fine and that weightlessness is no trouble.', kind: 'los' },
+        { met: 30, name: 'Into the Earth’s shadow', desc: 'Over the Pacific the ship crosses into night. The automatic orientation system will need the Sun again before the retro-burn.' },
+        { met: 51, name: 'Sunrise over the South Atlantic', desc: 'Vostok comes back into sunlight south of Cape Horn. The Sun sensor locks on and the ship lines itself up for the retro-burn.' },
+        { met: 55, name: 'The news is announced', desc: 'While Gagarin is still in orbit, Moscow radio announces the flight to the world. He is promoted from senior lieutenant to major in the same broadcast.', kind: 'photo' },
+      ],
+    },
+  },
+  {
     id: 'sts1', title: 'STS-1 Columbia', year: 1981, agency: 'NASA', status: 'Flown', crewed: true, dest: 'earth', tag: 'First Space Shuttle flight',
     blurb: 'The first Space Shuttle flight, and the first time NASA flew a crew on a new spacecraft’s maiden flight. John Young and Bob Crippen tested Columbia for 36 orbits, then glided home onto a dry lakebed in the Mojave Desert.',
     crewNames: 'John Young, Robert Crippen',
@@ -295,6 +320,7 @@ const SCENARIOS = [
 function scenarioById(id) { return SCENARIOS.find(s => s.id === id); }
 function planScenario(cfg, progress) {
   if ((cfg.profile || '') === 'l2-halo') return planHalo(cfg, progress);
+  if ((cfg.profile || '') === 'orbit-capsule') return planCapsuleOrbit(cfg, progress);
   if ((cfg.profile || '').startsWith('leo')) return planLEO(cfg, progress);
   if (cfg.dest === 'moon' || (cfg.profile || '').startsWith('lunar')) return planLunar(cfg, progress);
   return planInterplanetary(cfg, progress);

@@ -8,7 +8,7 @@ const MARS_SITES = [['Jezero Crater (Perseverance)', 18.4447, 77.4508, -2.57], [
 const RUNWAY_LIST = () => Object.entries(RUNWAYS).map(([k, r]) => [k, r.name]);
 const EARTH_SITES = [['Pacific, SW of Hawaii (Apollo)', 13.3, -169.15], ['Pacific off San Diego (Artemis)', 32.3, -117.8], ['Siziwang Banner, Inner Mongolia', 42.0, 111.5], ['Starbase, Texas', 25.99, -97.15], ['Utah Test and Training Range', 40.2, -113.5], ['Atlantic off Florida', 29.0, -79.0]];
 const isLEO = c => (c.profile || '').startsWith('leo');
-function scnGroups() { return [['Earth orbit', SCENARIOS.filter(s => isLEO(s.cfg))], ['Moon', SCENARIOS.filter(s => s.dest === 'moon')], ['Mars', SCENARIOS.filter(s => s.dest === 'mars' && s.cfg.profile !== 'multi-flyby')], ['Gravity assist', SCENARIOS.filter(s => s.cfg.profile === 'multi-flyby')], ['Sun–Earth L2', SCENARIOS.filter(s => s.dest === 'l2')]]; }
+function scnGroups() { return [['Earth orbit', SCENARIOS.filter(s => isEarthOrbit(s.cfg))], ['Moon', SCENARIOS.filter(s => s.dest === 'moon')], ['Mars', SCENARIOS.filter(s => s.dest === 'mars' && s.cfg.profile !== 'multi-flyby')], ['Gravity assist', SCENARIOS.filter(s => s.cfg.profile === 'multi-flyby')], ['Sun–Earth L2', SCENARIOS.filter(s => s.dest === 'l2')]]; }
 function buildScenarioList() {
   const nav = $('#scnList'); nav.innerHTML = '';
   for (const [g, list] of scnGroups()) {
@@ -49,6 +49,12 @@ function fieldsFor(cfg, scn) {
     cfg.refill && { path: 'refill.tankers', label: 'Tanker flights', type: 'number', min: 0, max: 20, step: 1, onSet: (c, v) => { c.refill.to = Math.min(1500000, Math.round(80000 + v * 150000)); } },
     cfg.refill && { path: 'refill.to', label: 'Propellant after refilling', unit: 'kg', type: 'number', min: 0, max: 1500000, step: 10000 },
     cfg.isru && { path: 'isru.to', label: 'Propellant made on Mars (ISRU)', unit: 'kg', type: 'number', min: 0, max: 1500000, step: 10000 },
+  );
+  if (cfg.profile === 'orbit-capsule') grp('Orbit & return',
+    { path: 'incl', label: 'Orbit inclination', unit: '°', type: 'number', min: 46, max: 70, step: 0.01 },
+    { path: 'retro.dur', label: 'Retro-burn', unit: 's', type: 'number', min: 30, max: 46, step: 1 },
+    { path: 'landing.lat', label: 'Aim the landing at: latitude', unit: '°N', type: 'number', min: -65, max: 65, step: 0.01 },
+    { path: 'landing.lon', label: 'longitude', unit: '°E', type: 'number', min: -180, max: 180, step: 0.01 },
   );
   if (lunar) {
     grp('To the Moon',
@@ -199,7 +205,7 @@ function stackDeltaV(L, payload) {
   for (; i < st.length; i++) { const s = st[i]; const isp = i === 0 ? (s.ispSL + s.ispVac) / 2 : s.ispVac; dv += isp * G0 * Math.log(m / (m - s.propMass)); m -= s.propMass + s.dry; if (i === 0) m -= jet; }
   return dv / 1000;
 }
-const SHORT_NAMES = { shuttle: 'Space Shuttle', saturnV: 'Saturn V', sls1: 'SLS Block 1', lm5: 'Long March 5', atlasV541: 'Atlas V 541', atlasAgena: 'Atlas-Agena', falconHeavy: 'Falcon Heavy', starship: 'Starship', lvm3: 'LVM3' };
+const SHORT_NAMES = { shuttle: 'Space Shuttle', saturnV: 'Saturn V', sls1: 'SLS Block 1', lm5: 'Long March 5', atlasV541: 'Atlas V 541', atlasAgena: 'Atlas-Agena', vostokK: 'Vostok-K', falconHeavy: 'Falcon Heavy', starship: 'Starship', lvm3: 'LVM3' };
 function shuttleSVG(L, cx, base, k, parts, variant) {
   const S = L.stages[0], E = L.stages[1], low = S.booster.y0 - S.eng.len; // the boosters' nozzles stand on the ground
   const Y = yy => base - (yy - low) * k, cone = (x0, y0, len, rb, rt, col, extra = '') => `<path d="M${x0 - rb * k},${Y(y0)} L${x0 + rb * k},${Y(y0)} L${x0 + rt * k},${Y(y0 + len)} L${x0 - rt * k},${Y(y0 + len)}Z" fill="${col}" ${extra}/>`;
@@ -238,7 +244,7 @@ function renderVehicleCard() {
   const dvCap = stackDeltaV(L, pay);
   const lunar = (cfg.profile || '').startsWith('lunar');
   let dep = 3.13, depTxt = 'trans-lunar injection';
-  if (isLEO(cfg)) { dep = 0; depTxt = ''; }
+  if (isEarthOrbit(cfg)) { dep = 0; depTxt = ''; }
   else if (cfg.profile === 'l2-halo') { dep = 3.2; depTxt = 'injection toward L2'; }
   else if (!lunar) { try { const tDep = isoToT(cfg.launch) + (cfg.refill ? cfg.refill.days * DAY : 0); const leg = cfg.legs[0]; const a = planetHelio('earth', tDep), b = planetHelio(leg.body, isoToT(leg.t)); const Lm = lambert(a.r, b.r, isoToT(leg.t) - tDep, BODIES.sun.mu, [0, 0, 1]); const vinf = vsub(Lm.v1, a.v); const rp = BODIES.earth.R + 200; dep = Math.sqrt(vdot(vinf, vinf) + 2 * BODIES.earth.mu / rp) - Math.sqrt(BODIES.earth.mu / rp); depTxt = `escape to ${BODIES[leg.body].name} (C3 ${vdot(vinf, vinf).toFixed(1)})`; } catch (e) { dep = 3.6; } }
   const leo = 9.3; const need = leo + (cfg.refill || (lunar && cfg.tliBy === 'sc') ? 0 : dep);

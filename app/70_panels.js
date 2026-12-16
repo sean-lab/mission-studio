@@ -96,7 +96,7 @@ function buildInfoPanel() {
   else if (M.summary.landing) add('Landing accuracy', `${fx(M.summary.landing.miss * 1000, 0)} m from target`);
   const ents = M.summary.entries || (M.summary.entry ? [{ body: 'earth', ...M.summary.entry }] : []);
   for (const en of ents) add(`Entry at ${BODIES[en.body || 'earth'].name}`, `${en.vEI.toFixed(2)} km/s · peak ${en.maxG.toFixed(1)} g · ${fx(en.maxHeat, 0)} W/cm² · ` + (en.reversals != null ? `${en.reversals} roll reversals` : `${fx(en.miss, 0)} km from target`));
-  if (md.stats.maxDistEarth && (md.cfg.profile || '').startsWith('leo')) add('Highest point', `${fDist(md.stats.maxDistEarth - BODIES.earth.R)} above the equator's radius`);
+  if (md.stats.maxDistEarth && isEarthOrbit(md.cfg)) add('Highest point', `${fDist(md.stats.maxDistEarth - BODIES.earth.R)} above the equator's radius`);
   else if (md.stats.maxDistEarth) add('Farthest from Earth', `${fDist(md.stats.maxDistEarth)} (${fmtUTC(md.stats.tMaxDist, false)})`);
   for (const f of md.stats.flybys || []) add(`Gravity assist (${BODIES[f.body].name})`, `solar orbit ${f.before} → ${f.after}`);
   add('Mission duration', fTime(M.tEnd - M.t0));

@@ -22,14 +22,14 @@ function initMinimap() {
 function setMMH() { const el = $('#minimap'); const vis = el && el.offsetParent !== null && getComputedStyle(el).position === 'absolute'; document.documentElement.style.setProperty('--mmH', vis ? Math.round(el.getBoundingClientRect().height + 8) + 'px' : '0px'); }
 function resetMinimap() {
   MM.paths = {}; MM.rmax = {}; MM.orbits = {}; MM.moonOrb = null; MM.lastT = null; MM.flybyPts = null; MM.burnPts = {};
-  const leo = !!(MV.md && (MV.md.cfg.profile || '').startsWith('leo')); // the ground track for Earth-orbit flights, Mars for the others
+  const leo = !!(MV.md && isEarthOrbit(MV.md.cfg)); // the ground track for Earth-orbit flights, Mars for the others
   const bt = $('#minimap [data-mm="track"]'), bm = $('#minimap [data-mm="mars"]'); if (bt) bt.hidden = !leo; if (bm) bm.hidden = leo;
   if ((leo && MM.view === 'mars') || (!leo && MM.view === 'track')) { MM.view = 'auto'; $$('#minimap [data-mm]').forEach(x => x.classList.toggle('on', x.dataset.mm === 'auto')); }
 }
 function shipTrail() { return MV.trails.find(tr => tr.o.id === 'ship'); }
 function mmViewFor(t) {
   if (MM.view !== 'auto') return MM.view;
-  if ((MV.md.cfg.profile || '').startsWith('leo')) return 'track'; // Earth-orbit flights: where on Earth the craft is
+  if (isEarthOrbit(MV.md.cfg)) return 'track'; // Earth-orbit flights: where on Earth the craft is
   const c = activeCraft(t) || craftById('ship'); if (!c || !c.P) return 'earth';
   if (mmL2() && vnorm(vsub(c.P, helio('earth', t).r)) < 3e6) return 'earth';
   const b = dominantBody(c.P, t); return b === 'sun' ? 'sun' : b === 'mars' ? 'mars' : 'earth';

@@ -47,7 +47,7 @@ function padMats() {
   const pm = (c, k, w = 0, seams = false) => { const m = padExactDepth(mat(c, k, { name: 'pad' })); return w ? padWeather(m, w, seams) : m; }; // the pad's own materials (not shared with the vehicles)
   return padMats.m || (padMats.m = {
     concrete: pm('#aeaba3', 'fabric', 1, true), concreteD: pm('#8f8b83', 'fabric', 1, true), soot: pm('#45403a', 'fabric', 0.8), grass: pm('#6f7c57', 'fabric', 0.6),
-    sand: pm('#c9c0a7', 'fabric', 0.7), rock: pm('#bdb9ae', 'fabric', 0.8), asphalt: pm('#55575a', 'fabric', 0.6),
+    sand: pm('#c9c0a7', 'fabric', 0.7), earth: pm('#7f7a58', 'fabric', 0.9), rock: pm('#bdb9ae', 'fabric', 0.8), asphalt: pm('#55575a', 'fabric', 0.6),
     steel: pm('#8d9196', 'metal', 0.5), steelD: pm('#5a5e63', 'metal', 0.5), galv: pm('#a3a8ad', 'metal', 0.5), floor: pm('#6f7378', 'dark', 0.5),
     red: pm('#a9381f', 'paint', 0.5), redD: pm('#7d2a18', 'paint', 0.5), white: pm('#e4e3dd', 'paint', 0.35), grey: pm('#a8acb0', 'paint', 0.45), greyL: pm('#c8cbce', 'paint', 0.45, true),
     greyD: pm('#6c7075', 'paint', 0.45), black: pm('#26282b', 'paint', 0.3), orange: pm('#c9652a', 'paint', 0.45), yellow: pm('#d8b23a', 'paint', 0.4),
@@ -599,6 +599,65 @@ function padStarbase(md) {
   animate(md.M.t0 - 3600);
   return { group: g, stand, glow, deckY: top, animate, foot: 11, trenchD: 25, block: [padBlock(-28, -3, 6, 9)] };
 }
+// ---------------- Vostok-K on Site 1 at Tyuratam, "Gagarin's Start" (1961) ----------------
+// The rocket is not stood on its tail: four lattice arms hold it by the load ring at the boosters' tips, its tail hanging
+// 7 m below the platform through a round opening, over the edge of a great flame pit. As it lifts, the arms' own
+// counterweights swing them back and it leaves through the middle. The platform stands out from the launch building on
+// concrete pylons; the pit's sloping floor runs away to the south between retaining walls. Two cable masts reach the
+// core and the third stage, and the two halves of the service tower lie lowered on the apron; the rocket came out
+// lying on a railway wagon from the north. The real pit is 45 m deep and cut into the steppe: here the ground stays at
+// the pit's floor and the apron is a raised terrace, lower than life. Sizes are estimated from photographs and drawings.
+function padSite1(md) {
+  const M = padMats(), k = padKit(), g = new THREE.Group(), H = 18, stand = H - 7.5, glow = padGlow(), E0 = 22, E1 = 60, N0 = 15, N1 = 140, sl = 2.5 * H;
+  // the terrace: the concrete apron and its earth slopes, cut by the pit on the south side
+  k.quads(M.concrete, [[PV(-E1, H, N0), PV(E1, H, N0), PV(E1, H, N1), PV(-E1, H, N1)]]);
+  for (const s of [-1, 1]) {
+    k.quads(M.earth, [[PV(s * E1, H, N0), PV(s * E1, H, N1), PV(s * (E1 + sl), 0, N1), PV(s * (E1 + sl), 0, N0)]]);
+    k.quads(M.earth, [[PV(s * E1, H, N1), PV(s * (E1 + sl), 0, N1), PV(s * E1, 0, N1 + sl), PV(s * E1, 0, N1 + sl)]]);
+    k.quads(M.earth, [[PV(s * E0, H, N0), PV(s * E1, H, N0), PV(s * E1, 0, N0 - sl), PV(s * E0, 0, N0 - sl)]]);
+    k.quads(M.earth, [[PV(s * E1, H, N0), PV(s * (E1 + sl), 0, N0), PV(s * E1, 0, N0 - sl), PV(s * E1, 0, N0 - sl)]]);
+    const wall = [[PV(s * E0, H, N0), PV(s * E0, 0, N0), PV(s * E0, 0, N0 - sl), PV(s * E0, 0, N0 - sl)]]; // the pit's retaining walls
+    k.quads(M.concreteD, wall, PV(-s, 0, 0).setY(0)); k.quads(M.concreteD, wall, PV(s, 0, 0).setY(0));
+  }
+  k.quads(M.earth, [[PV(-E1, H, N1), PV(E1, H, N1), PV(E1, 0, N1 + sl), PV(-E1, 0, N1 + sl)]]);
+  k.box(M.concrete, 0, 0, N0 + 1.5, 2 * E0, H, 3); // the launch building's face on the pit
+  k.quads(M.concreteD, [[PV(-E0, 8, N0), PV(E0, 8, N0), PV(E0, 0.05, -62), PV(-E0, 0.05, -62)]]); // the pit's floor, sloping away: it turns the flame south
+  k.quads(M.soot, [[PV(-9, 8.06, N0), PV(9, 8.06, N0), PV(13, 0.12, -62), PV(-13, 0.12, -62)]]);
+  // the platform standing out over the pit, with the round opening the rocket hangs in
+  const Ro = 15, Ri = 7.6, th = 3;
+  k.cyl(M.concrete, 0, H - th, 0, Ro, Ro, th, 40, true);
+  for (const [y, rx] of [[H, -Math.PI / 2], [H - th, Math.PI / 2]]) { const r = new THREE.RingGeometry(Ri, Ro, 40); r.rotateX(rx); r.translate(0, y, 0); k.geo(M.concrete, r); }
+  for (let i = 0; i < 24; i++) { const a0 = i * TAU / 24, a1 = (i + 1) * TAU / 24, am = (a0 + a1) / 2; k.quads(M.concreteD, [[PV(Math.cos(a0) * Ri, H - th, Math.sin(a0) * Ri), PV(Math.cos(a1) * Ri, H - th, Math.sin(a1) * Ri), PV(Math.cos(a1) * Ri, H, Math.sin(a1) * Ri), PV(Math.cos(a0) * Ri, H, Math.sin(a0) * Ri)]], PV(-Math.cos(am), 0, -Math.sin(am))); }
+  k.box(M.concrete, 0, H - th, 12.5, 26, th, 7);
+  for (const a of [-150, -105, -75, -30, 15, 165]) k.box(M.concreteD, Math.cos(a * DEG) * 11.3, 0, Math.sin(a * DEG) * 11.3, 3.2, H - th, 3.2, -a * DEG); // the pylons
+  k.cyl(M.steelD, 0, H, 0, 10.2, 10.2, 0.5, 40, true); { const r = new THREE.RingGeometry(8.0, 10.2, 40); r.rotateX(-Math.PI / 2); r.translate(0, H + 0.5, 0); k.geo(M.steelD, r); } // the turning ring that carries the arms
+  { const rr = Ro - 0.3, n = 20; for (let i = 0; i < n; i++) { const a0 = (200 + i * 140 / n) * DEG, a1 = (200 + (i + 1) * 140 / n) * DEG; const a = PV(Math.cos(a0) * rr, H + 1.1, Math.sin(a0) * rr), b = PV(Math.cos(a1) * rr, H + 1.1, Math.sin(a1) * rr); k.beam(M.galv, a, b, 0.07); k.beam(M.galv, a.clone().setY(H), a, 0.07); } } // the railing round the platform's free edge
+  // the railway the rocket came out on, the halves of the service tower lowered either side of it, cabins and floodlights
+  for (const e of [-0.76, 0.76]) k.box(M.steelD, e, H, (N0 + 8 + N1) / 2, 0.14, 0.18, N1 - N0 - 8);
+  k.box(M.rock, 0, H, (N0 + 8 + N1) / 2, 3.2, 0.06, N1 - N0 - 8);
+  for (const s of [-1, 1]) { padTrussBox(k, M.grey, s * 30, 40, H + 1.2, 7, 38, 6, s * 50 * DEG, { bay: 4.8, step: 6, beam: 0.4 }); k.box(M.greyD, s * 44, H, 52, 4, 1.2, 6, s * 50 * DEG); k.box(M.greyD, s * 17, H, 28, 4, 1.2, 6, s * 50 * DEG); }
+  k.box(M.greyL, -46, H, 100, 14, 5, 9); k.box(M.greyL, 44, H, 112, 9, 4, 18); k.box(M.concreteD, 30, H, 22, 5, 2.4, 4);
+  const F = [[-52, 30], [52, 30], [-55, 125], [55, 125]]; for (const [e, n] of F) { padLattice(k, M.galv, e, n, 2.4, H, 42, { step: 5.2, floors: false, col: 0.28, beam: 0.16 }); k.box(M.greyD, e, H + 42, n, 4.2, 1.6, 1.2, Math.atan2(n, e) + Math.PI / 2); }
+  k.build(g); padGround(g, { roads: [[0, N1 + sl, 0, 1900, 9], [-(E1 + sl), 70, -900, 70, 7]] });
+  const lit = new THREE.Mesh(new THREE.PlaneGeometry(16, 30), glow); lit.rotation.x = -Math.PI / 2 - Math.atan2(8, N0 + 62); lit.position.set(0, 8.2 * 62 / (N0 + 62), 0); g.add(lit);
+  // the arms: a lattice boom hinged on the turning ring, leaning in to the rocket; local +X is outward from the rocket
+  const boom = (az, r0, hgt, rTip, w0, w1, m, cw) => {
+    const kk = padKit(), V = (x, y, z) => new THREE.Vector3(x, y, z), dx = rTip - r0, nb = Math.max(3, Math.round(hgt / 2.6));
+    const c = (f, i) => V(dx * f + (i & 1 ? 1 : -1) * (w0 + (w1 - w0) * f) * 0.35, hgt * f, (i & 2 ? 1 : -1) * (w0 + (w1 - w0) * f) / 2);
+    for (let i = 0; i < 4; i++) kk.beam(m, c(0, i), c(1, i), 0.22);
+    for (let j = 0; j <= nb; j++) { const f = j / nb, f2 = (j + 1) / nb; for (const [a, b] of [[0, 1], [1, 3], [3, 2], [2, 0]]) { kk.beam(m, c(f, a), c(f, b), 0.12); if (j < nb) kk.beam(m, c(f, a), c(f2, b), 0.1); } }
+    { const b = new THREE.BoxGeometry(w1 * 0.9 + 0.5, 0.5, w1 + 0.4); b.translate(dx, hgt + 0.1, 0); kk.geo(M.steelD, b); } // the saddle at the tip
+    if (cw) { const b = new THREE.BoxGeometry(2.6, 2.2, w0 * 0.9); b.translate(2.4, 0.2, 0); kk.geo(M.steelD, b); kk.beam(m, V(0, 1.0, -w0 / 2), V(2.4, 1.0, -w0 / 2), 0.25); kk.beam(m, V(0, 1.0, w0 / 2), V(2.4, 1.0, w0 / 2), 0.25); } // the counterweight behind the hinge
+    const piv = new THREE.Group(); piv.add(kk.build()); const G = new THREE.Group(); G.position.copy(PV(Math.cos(az) * r0, H + 0.5, Math.sin(az) * r0)); G.rotation.y = az + Math.PI; G.add(piv); g.add(G); return piv;
+  };
+  const yRing = stand + LAUNCHERS.vostokK.stages[1].eng.len + 19.6 - (H + 0.5); // the load ring's height above the hinges
+  const arms = [0, 1, 2, 3].map(i => ({ piv: boom(i * Math.PI / 2, 9.1, yRing, 1.75, 3.2, 1.1, M.galv, true), t0: 0.15, t1: 3.2, swing: 0.62 }));
+  arms.push({ piv: boom(22 * DEG, 9.4, yRing + 9.5, 1.7, 1.8, 0.7, M.grey, false), t0: 0.0, t1: 2.2, swing: 0.5 }); // the cable mast to the third stage
+  arms.push({ piv: boom(202 * DEG, 9.4, yRing - 9, 2.6, 1.8, 0.7, M.grey, false), t0: -1.0, t1: 1.2, swing: 0.5 }); // and the lower one, to the core's tail
+  const animate = t => { const tl = t - md.M.t0; for (const A of arms) A.piv.rotation.z = -A.swing * smoothstep(clamp((tl - A.t0) / (A.t1 - A.t0), 0, 1)); };
+  animate(md.M.t0 - 3600);
+  return { group: g, stand, glow, deckY: H, animate, foot: 7, trenchD: 30, block: F.map(([e, n]) => padBlock(e, n, 2, 3.5)) };
+}
 // which pad a mission stands on
 function padModel(md) {
   const site = md.cfg.site, lv = md.cfg.launcher;
@@ -608,6 +667,7 @@ function padModel(md) {
   if (site === 'KSC39A' && lv === 'falconHeavy') return padFH(md);
   if (site === 'CCSFS41') return padSLC41(md);
   if (site === 'CCSFS12') return padLC12(md);
+  if (site === 'BAIKONUR1') return padSite1(md);
   if (site === 'WENCHANG') return padWenchang(md);
   if (site === 'KOUROU3') return padELA3(md);
   if (site === 'STARBASE') return padStarbase(md);

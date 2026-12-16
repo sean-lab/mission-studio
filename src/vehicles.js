@@ -25,6 +25,7 @@ const LAUNCH_SITES = {
   STARBASE: { name: 'Starbase, Texas', lat: 25.9971, lon: -97.1553, azRange: [80, 115] },
   TANEGASHIMA: { name: 'Tanegashima, Japan', lat: 30.4000, lon: 130.9750, azRange: [90, 160] },
   BAIKONUR: { name: 'Baikonur 81/24, Kazakhstan', lat: 46.0700, lon: 63.6500, azRange: [35, 65] },
+  BAIKONUR1: { name: 'Baikonur Site 1 (Gagarin’s Start), Kazakhstan', lat: 45.9203, lon: 63.3422, azRange: [35, 65] },
   KOUROU3: { name: 'Guiana Space Centre ELA-3, Kourou', lat: 5.2392, lon: -52.7685, azRange: [-10.5, 93.5] },
 };
 
@@ -106,6 +107,24 @@ const LAUNCHERS = {
     ],
     jettison: [{ name: '5-m payload fairing', mass: 4000, alt: 120, part: 'fairing' }],
     payloadFairing: { len: 20.7, r: 2.7, color: C.white, encloseUpper: true, look: 'atlasV5m' }, ascent: { hp: 185, ha: 185, vert: 10, kickGuess: 2.5 },
+  },
+  // Vostok-K (8K72K): thrusts and burn times from the Vostok-K reference tables (boosters 970.86 kN each for 118 s, core
+  // 912 kN for 301 s, Blok E 54.5 kN for 365 s; 281.4 t in all). Stage masses and specific impulses are the commonly quoted
+  // figures; the propellant loads are set so each stage burns for its recorded time. The four vernier chambers of the core
+  // and the two of each booster are counted in the thrust, not flown separately.
+  vostokK: {
+    name: 'Vostok-K (8K72K)', org: 'OKB-1 (USSR)', years: '1960–1964', height: 38.4, diameter: 10.3,
+    blurb: 'Korolev’s R-7 with a third stage: four conical boosters round a core that all light on the pad, and the small Blok E on top. It put Yuri Gagarin and the five Vostok crews after him into orbit.',
+    stages: [
+      { id: 'Boosters', name: '4 × strap-on boosters, Blok B, V, G, D (RD-107)', prop: 'kerolox', engine: 'RD-107', n: 4, thrustSL: 4 * 813e3, thrustVac: 4 * 970.86e3, ispSL: 256, ispVac: 313, dry: 4 * 3800, propMass: 4 * 37600, parallel: true,
+        booster: { count: 4, offset: 3.6 }, geom: [[4.6, 1.34, 1.34, '#7d8a80'], [15.0, 1.34, 0.3, '#7d8a80']], eng: { n: 4, len: 1.0, r: 0.36, layout: 'ring', ringR: 0.62 }, look: 'r7Booster' }, // look: drawn by hand (app/3f_r7.js)
+      { id: 'Blok A', name: 'Core, Blok A (RD-108)', prop: 'kerolox', engine: 'RD-108', n: 1, thrustSL: 745e3, thrustVac: 912e3, ispSL: 248, ispVac: 315, dry: 6800, propMass: 90500,
+        geom: [[9.6, 1.025, 1.025, '#7d8a80'], [9.4, 1.025, 1.475, '#7d8a80'], [7.8, 1.475, 1.3, '#7d8a80'], [1.1, 1.3, 1.28, '#5d665a']], eng: { n: 4, len: 1.0, r: 0.36, layout: 'ring', ringR: 0.5 }, look: 'r7Core' },
+      { id: 'Blok E', name: 'Third stage, Blok E (RD-0109)', prop: 'kerolox', engine: 'RD-0109', n: 1, thrustSL: 30e3, thrustVac: 54.5e3, ispSL: 200, ispVac: 326, dry: 1440, propMass: 6335,
+        geom: [[2.9, 1.28, 1.28, '#7d8a80']], eng: { n: 1, len: 0.9, r: 0.35, layout: 'single' }, look: 'r7BlokE' },
+    ],
+    jettison: [{ name: 'Payload fairing', mass: 2500, alt: 78, part: 'fairing' }],
+    payloadFairing: { len: 6.6, r: 1.33, color: '#7d8a80', look: 'r7Fairing' }, ascent: { hp: 181, ha: 327, vert: 8, kickGuess: 2.2 },
   },
   atlasAgena: {
     // As Mariner 4 flew it: the Atlas 19.8 m from its base to the Agena adapter and 3.05 m across, the booster section a
@@ -232,6 +251,7 @@ const PAD_IGNITION = {
   starship: { t: 3.0, ramp: 1.6, approx: true },
   lvm3: { t: 0, ramp: 0 },
   ariane5ECA: { t: 7.3, ramp: 3.0, seq: 'the Vulcain 2 lights at H0 and is checked for seven seconds; the boosters light and the vehicle leaves at H0 + 7.3 s' },
+  vostokK: { t: 9, ramp: 7.0, approx: true, seq: 'all twenty main chambers and twelve verniers light together and step up through preliminary and intermediate thrust to the main stage' },
   shuttle: { t: 6.6, ramp: 3.0, stagger: 0.12, seq: 'main engines 3, 2 and 1 start 0.12 s apart' }, // NSTS News Reference Manual
 };
 for (const k in PAD_IGNITION) if (LAUNCHERS[k]) LAUNCHERS[k].ign = PAD_IGNITION[k];
@@ -272,6 +292,17 @@ const SPACECRAFT = {
       ESM: { name: 'European Service Module', dry: 6858, prop: 8600, engine: { name: 'OMS-E (AJ10-190)', thrust: 26600, isp: 316, prop: 'mmh' } },
     },
     orbiter: ['CM', 'ESM'], lander: null, prop: { orbiter: 'ESM' }, capsule: 'CM', model: 'orion',
+  },
+  // Vostok 3KA: 4,725 kg (descent module 2,460 kg, instrument module 2,265 kg with 275 kg of propellant); TDU-1 retro-engine
+  // 15.83 kN for about 42 s, once only. The descent module is a sphere with no lift: it comes down wherever the retro-burn
+  // sends it. A sphere's drag coefficient at hypersonic speed is about 0.92.
+  vostok3KA: {
+    name: 'Vostok 3KA', crewMax: 1,
+    modules: {
+      DM: { name: 'Descent module (the “sharik”, a 2.3 m sphere)', dry: 2460, prop: 0, heat: { diam: 2.3, LD: 0, cd: 0.92, rn: 1.15, chutes: 'vostok' } },
+      IM: { name: 'Instrument module', dry: 1990, prop: 275, engine: { name: 'TDU-1 (S5.4)', thrust: 15830, isp: 266, prop: 'udmh' } },
+    },
+    orbiter: ['DM', 'IM'], lander: null, prop: { orbiter: 'IM' }, capsule: 'DM', model: 'vostok',
   },
   change5: {
     name: 'Chang’e 5 (orbiter + returner + lander + ascender)', crewMax: 0,
