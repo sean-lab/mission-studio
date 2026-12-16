@@ -140,6 +140,7 @@ function rvpFor(fpaDegV) { const r = R_E + EI_ALT, v = 11.0, g = fpaDegV * DEG; 
 // --------------------------------------------------------------------------
 function planLunar(cfg, progress = () => { }) {
   const M = new Mission(cfg);
+  cfg = { ...cfg }; // (a flight that raises its own orbit sets the injection's time here once it is solved)
   const L = LAUNCHERS[cfg.launcher], SC = JSON.parse(JSON.stringify(SPACECRAFT[cfg.spacecraft]));
   if (cfg.scOverride) for (const k in cfg.scOverride) Object.assign(SC.modules[k], cfg.scOverride[k]);
   const P = new Propulsion(SC);
@@ -227,6 +228,79 @@ function planLunar(cfg, progress = () => { }) {
     M.ev(t, 'ship', cfg.heo.sepName || 'Spacecraft separation', cfg.heo.sepDesc || 'The spacecraft separates from the spent upper stage.', 'sep');
     if (cfg.heo.proxOps) M.ev(t + 0.2 * H, 'ship', 'Proximity operations demo', 'The crew manually flies the spacecraft around the spent upper stage, using it as a docking target to test handling qualities.', 'info');
   }
+  // ---------------- Earth-bound orbit raising by the spacecraft's own engine (Chandrayaan) ----------------
+  // The launcher leaves the spacecraft in a long ellipse and is done. A small engine then raises the orbit a step at a
+  // time, each burn at a perigee (raising the apogee) or at an apogee (raising the perigee), and injects toward the Moon
+  // from a later perigee. cfg.raise: [{ at: 'peri' | 'apo', n: which such point after the burn before, ha | hp: km, name }].
+  // The line of apsides is fixed by the launch, so the injection needs the Moon to be in the right place when the
+  // perigee comes: the last raise's apogee is trimmed (it sets the period of the waiting orbit) until the transfer from
+  // the cfg.raiseTLI.n-th perigee after it takes cfg.tof.
+  if (cfg.raise) {
+    progress('Earth-bound orbits: raising the apogee…');
+    const tSep = t + (cfg.sepAfter ?? 20); coast(tSep, 'injection orbit');
+    const up = M.addObj(new MObject('upper', P.upper.name, { kind: 'stage', model: 'stage', color: '#aaa' }));
+    up.setConfig(t, 'stage', { key: 'stage', launcher: cfg.launcher, stage: L.stages.length - 1 });
+    up.add(resToSeg(cisInt(t, [...y.slice(0, 3), ...vadd(y.slice(3, 6), vscale(vunit(y.slice(3, 6)), -0.0005)), P.upper.dry + P.upper.propLeft], t + 40 * H, {}), 'spent stage'));
+    y[6] -= upperMass(); P.upper.attached = false;
+    ship.setConfig(t, 'sc', { key: 'sc', sc: SC.model, parts: SC.lander ? ['orbiter', 'lander'] : ['orbiter'], deployT: t });
+    { const el = rv2coe(y.slice(0, 3), y.slice(3, 6), MU_E), hq = eclToEq(vunit(vcross(y.slice(0, 3), y.slice(3, 6)))), inc = Math.acos(clamp(hq[2], -1, 1)) * RAD; M.summary.injection = { hp: el.rp - R_E, ha: el.ra - R_E, incl: inc }; M.ev(t, 'ship', cfg.sepName || 'Spacecraft separation', `${cfg.sepDesc || 'The spacecraft separates from the upper stage.'} Orbit ${Math.round(el.rp - R_E)} × ${Math.round(el.ra - R_E).toLocaleString()} km, inclined ${inc.toFixed(1)}° to the equator; one revolution takes ${fmtDur(el.period)}.`, 'sep'); }
+    const engId = SC.prop.orbiter, engR = P.engineOf(engId), mdR = engR.thrust / (engR.isp * G0), tank = P.tankOf(engId);
+    // the n-th perigee or apogee after (tt, yy): its time, and the coast that reaches it
+    const apsis = (tt, yy, kind, n) => {
+      const el = rv2coe(yy.slice(0, 3), yy.slice(3, 6), MU_E), r = cisInt(tt, yy, tt + (n + 0.6) * el.period, {}), sg = kind === 'peri' ? 1 : -1; let k = 0;
+      const rv = q => sg * (q[0] * q[3] + q[1] * q[4] + q[2] * q[5]);
+      for (let i = 1; i < r.t.length; i++) if (rv(r.y[i - 1]) < 0 && rv(r.y[i]) >= 0 && r.t[i] > tt + 60 && ++k === n) { let a = r.t[i - 1], b = r.t[i]; for (let j = 0; j < 40; j++) { const m = (a + b) / 2; if (rv(resState(r, m)) < 0) a = m; else b = m; } return { t: (a + b) / 2, res: r }; }
+      return null;
+    };
+    const prograde = () => (tt, rr, vv) => vunit(vv);
+    // one raising burn centred on an apsis, to the orbit whose other apsis is `alt` km up
+    const raiseBurn = (tt, yy, st, alt) => {
+      const A = apsis(tt, yy, st.at, st.n); if (!A) return null;
+      const sC = resState(A.res, A.t), rC = Math.hypot(sC[0], sC[1], sC[2]), eps = -MU_E / (rC + R_E + alt);
+      const dvE = Math.sqrt(2 * (eps + MU_E / rC)) - Math.hypot(sC[3], sC[4], sC[5]);
+      const fb = finiteBurn({ tCenter: A.t, startState: q => Array.from(resState(A.res, q)), engine: engR, dirLaw: prograde, D0: Math.max(2, propForDv(sC[6], Math.abs(dvE), engR.isp) / mdR), metric: ye => energyGeo(ye) - eps, maxProp: tank.propLeft });
+      return { A, fb, ye: Array.from(fb.res.y[fb.res.y.length - 1]) };
+    };
+    // the two-body transfer to the Moon from the n-th perigee after (tt, yy): how long it takes
+    const transferFrom = (tt, yy, n) => {
+      const A = apsis(tt, yy, 'peri', n); if (!A) return null;
+      const sP = resState(A.res, A.t), r = [sP[0], sP[1], sP[2]], v = [sP[3], sP[4], sP[5]], h = vunit(vcross(r, v));
+      const F = x => { const kp = kepProp(r, vadd(v, vscale(vunit(v), x[0])), x[1], MU_E), m = moonGeo(A.t + x[1]).r, mp = vsub(m, vscale(h, vdot(m, h))); return [(vnorm(kp.r) - vnorm(mp)) / 1000, Math.atan2(vdot(vcross(kp.r, mp), h), vdot(kp.r, mp)) * vnorm(mp) / 1000]; };
+      const rr = vnorm(r), dv0 = Math.sqrt(MU_E * (2 / rr - 2 / (rr + 384000))) - vnorm(v);
+      let best = null; for (const tf of [tofOut, tofOut * 0.85, tofOut * 1.15]) { const sol = newtonSolve(F, [dv0, tf], { h: 1e-4, tol: 1e-5, maxIt: 40 }); if (sol.ok && sol.x[1] > 2 * 24 * H && sol.x[1] < 8 * 24 * H && (!best || Math.abs(sol.x[1] - tofOut) < Math.abs(best.tof - tofOut))) best = { dv: sol.x[0], tof: sol.x[1] }; }
+      return best && { ...best, tPer: A.t, A, m: sP[6] };
+    };
+    let tlast = t;
+    for (let i = 0; i < cfg.raise.length; i++) {
+      const st = cfg.raise[i], last = i === cfg.raise.length - 1; let alt = st.ha ?? st.hp, B = null;
+      if (last && cfg.raiseTLI) { // trim the waiting orbit so the Moon is there when the injection perigee comes
+        progress('Earth-bound orbits: timing the last one for the Moon…');
+        const f = a => { const b = raiseBurn(t, y, st, a); if (!b || b.fb.short) return null; const tr = transferFrom(b.fb.res.tEnd, b.ye, cfg.raiseTLI.n); return tr ? (tr.tof - tofOut) / H : null; };
+        let lo = null, hi = null, pa = null, pf = null, near = null;
+        for (let k = -7; k <= 7 && !lo; k++) { const a = alt * (1 + 0.04 * k), v = f(a); if (v != null) { if (!near || Math.abs(v) < Math.abs(near.v)) near = { a, v }; if (pf != null && pf * v <= 0 && Math.abs(pf - v) < 60) { lo = { a: pa, v: pf }; hi = { a, v }; } pa = a; pf = v; } else { pa = pf = null; } }
+        if (lo) { for (let k = 0; k < 14; k++) { const a = (lo.a + hi.a) / 2, v = f(a); if (v == null) break; if (v * lo.v <= 0) hi = { a, v }; else lo = { a, v }; } alt = Math.abs(lo.v) < Math.abs(hi.v) ? lo.a : hi.a; }
+        else if (near) { alt = near.a; M.notes.push(`The last raise could not be timed for a ${(tofOut / H).toFixed(0)} h transfer; the nearest (${(tofOut / H + near.v).toFixed(0)} h) is flown.`); }
+        if (globalThis.DEBUG) console.log('raise: tuned last apogee', st.ha, '→', alt, lo, hi, near);
+      }
+      B = raiseBurn(t, y, st, alt);
+      if (!B) { M.warnings.push('The orbit-raising sequence could not be flown.'); M.failed = 'raise'; coast(t + 20 * H, 'Earth orbit'); M.finalize(); return M; }
+      const fb = B.fb, used = fb.res.y[0][6] - B.ye[6], dvB = dvForProp(fb.res.y[0][6], used, engR.isp) * 1000;
+      ship.add(resToSeg(cisInt(t, y, fb.tIgn, {}), 'Earth-bound orbit'));
+      ship.add(resToSeg(fb.res, st.name || 'orbit raising', { stage: engId }, fb.burn)); tank.propLeft -= used;
+      t = fb.res.tEnd; y = B.ye;
+      const el = rv2coe(y.slice(0, 3), y.slice(3, 6), MU_E);
+      M.burn({ name: st.name || `Orbit raising ${i + 1}`, t: fb.tIgn, dur: fb.D, dv: dvB, engine: engR.name, isp: engR.isp, prop: used, m0: fb.res.y[0][6], obj: 'ship', propType: engR.prop });
+      M.ev(fb.tIgn, 'ship', st.name || `Orbit raising ${i + 1}`, `${st.desc || (st.at === 'peri' ? 'A burn at perigee, where a push adds the most energy, lifts the far end of the orbit.' : 'A burn at apogee lifts the perigee.')} ${engR.name}: ${fmtDur(fb.D)}, Δv ${dvB.toFixed(0)} m/s → ${Math.round(el.rp - R_E).toLocaleString()} × ${Math.round(el.ra - R_E).toLocaleString()} km, period ${fmtDur(el.period)}.`, 'burn', { dv: dvB });
+      if (fb.short) M.warnings.push('Not enough propellant to finish the orbit raising.');
+      tlast = t;
+    }
+    const tr = transferFrom(t, y, (cfg.raiseTLI || { n: 1 }).n);
+    if (!tr) { M.warnings.push('No transfer to the Moon exists from this orbit at this time.'); M.failed = 'tli'; coast(t + 60 * H, 'Earth-bound orbit'); M.finalize(); return M; }
+    const Dg = propForDv(tr.m, tr.dv, engR.isp) / mdR;
+    coast(tr.tPer - Dg / 2 - 5 * H, 'Earth-bound orbit');
+    cfg.tliMET = (tr.tPer - Dg / 2 - t0) / H; cfg.tliBy = 'sc';
+    if (globalThis.DEBUG) console.log('raise: TLI perigee', fmtUTC(tr.tPer), 'dv', tr.dv, 'tof h', tr.tof / H, 'burn s', Dg);
+  }
   // ---------------- TLI ----------------
   progress('Targeting trans-lunar injection…');
   const tliEngineId = cfg.tliBy === 'sc' ? SC.prop.orbiter : 'upper';
@@ -310,7 +384,7 @@ function planLunar(cfg, progress = () => { }) {
   const xToDv = x => vadd(vadd(vscale(fr[0], x[0]), vscale(fr[1], x[1])), vscale(fr[2], x[2]));
   const isFR = cfg.profile === 'lunar-flyby' && !cfg.hybrid;
   const tWinT = tArrA ? [tArrA - 40 * H, tArrA + 40 * H] : null;
-  const modeT = { type: 'bplane', rp: rpMoon0, hStar: hStarFor(cfg, t0), fallback: [1e3, 1e3], tWin: tWinT, inPlaneOnly: isFR ? null : vunit(vcross(imp.r, imp.v)), tPeri: t1 + tofOut, timeWeight: 0.6 };
+  const modeT = { type: 'bplane', rp: rpMoon0, hStar: hStarFor(cfg, t0), fallback: [1e3, 1e3], tWin: tWinT, inPlaneOnly: isFR ? null : vunit(vcross(imp.r, imp.v)), tPeri: cfg.raise && tArrA ? tArrA : t1 + tofOut, timeWeight: 0.6 }; // (from a fixed perigee the arrival time is whatever the tangential burn gives: holding another would cost a radial burn)
   const FT0 = makeArrivalF(t1, Array.from(sT1), modeT);
   let solTLI = newtonSolve(x => FT0(xToDv(x)), [dv1, 0, 0], { h: 1e-6, tol: 1e-3, maxIt: 25, maxStep: 0.15 });
   let FT = FT0;
@@ -331,13 +405,13 @@ function planLunar(cfg, progress = () => { }) {
   const epsTLI = vdot(imp.L1.v1, imp.L1.v1) / 2 - MU_E / vnorm(imp.r);
   const tank = P.tankOf(tliEngineId);
   const fbT = finiteBurn({ tCenter: tc, fixedStart: tIgn, startState: tt => Array.from(resState(parkRes, tt)), engine: eng, dirLaw: (tI, y0) => localDirLaw(imp.r, imp.v, vunit(dvImp)), D0: Dest, metric: ye => energyGeo(ye) - epsTLI, maxProp: tank.propLeft });
-  { const resC = cisInt(t, y, tIgn, {}); ship.add(resToSeg(resC, cfg.heo ? 'high Earth orbit' : 'parking orbit')); }
+  { const resC = cisInt(t, y, tIgn, {}); ship.add(resToSeg(resC, cfg.heo ? 'high Earth orbit' : cfg.raise ? 'Earth-bound orbit' : 'parking orbit')); }
   ship.add(resToSeg(fbT.res, 'trans-lunar injection', { stage: tliEngineId === 'upper' ? P.upper.id : tliEngineId }, fbT.burn));
   const usedT = fbT.res.y[0][6] - fbT.res.y[fbT.res.y.length - 1][6]; tank.propLeft -= usedT;
   const dvT = dvForProp(fbT.res.y[0][6], usedT, eng.isp) * 1000;
   M.burn({ name: 'TLI — trans-lunar injection', t: tIgn, dur: fbT.D, dv: dvT, engine: eng.name, isp: eng.isp, prop: usedT, m0: fbT.res.y[0][6], obj: 'ship', propType: eng.prop });
   M.ev(tIgn, 'ship', 'Trans-lunar injection', `${EXPLAIN.tli} Burn ${fmtDur(fbT.D)}, Δv ≈ ${dvT.toFixed(0)} m/s using ${(usedT / 1000).toFixed(1)} t of propellant.`, 'burn');
-  M.phase(asc.t, tIgn, cfg.heo ? 'Earth orbits' : 'Parking orbit', '#4ea8de');
+  M.phase(asc.t, tIgn, cfg.heo ? 'Earth orbits' : cfg.raise ? 'Earth-bound orbits' : 'Parking orbit', '#4ea8de');
   t = fbT.res.tEnd; y = Array.from(fbT.res.y[fbT.res.y.length - 1]);
   if (fbT.short) {
     M.warnings.push(`Not enough propellant for the full trans-lunar injection (Δv achieved ${dvT.toFixed(0)} m/s) — the vehicle stays in an elliptical Earth orbit. Choose a more capable launch vehicle or a lighter spacecraft.`);
@@ -465,6 +539,21 @@ function planLunar(cfg, progress = () => { }) {
     M.burn({ name: 'LOI-2 — circularisation', t: fb2.tIgn, dur: fb2.D, dv: d2, engine: orbEng.name, isp: orbEng.isp, prop: u2, m0: fb2.res.y[0][6], obj: 'ship', propType: orbEng.prop });
     M.ev(fb2.tIgn, 'ship', 'LOI-2 circularisation', `A ${fmtDur(fb2.D)} burn trims the orbit to ≈${(cfg.perilune || 110).toFixed(0)} × ${loi.circ} km. Lunar orbital speed ≈ 1.6 km/s, period ≈ 2 hours.`, 'burn');
     t = fb2.res.tEnd; y = Array.from(fb2.res.y[fb2.res.y.length - 1]);
+  }
+  // further steps down, each a braking burn at a perilune (cfg.loi.steps: [{ after: hours since the burn before, apo: km, name, desc }])
+  for (const [i, st] of (loi.steps || []).entries()) {
+    const r2 = cisInt(t, y, t + st.after * H + 30 * H, {}); let best = null;
+    for (let k = 1; k < r2.t.length; k++) { const a = seleno(r2.t[k - 1], r2.y[k - 1]), b = seleno(r2.t[k], r2.y[k]); if (vdot(a.r, a.v) < 0 && vdot(b.r, b.v) >= 0 && r2.t[k] > t + 600) { const tc = r2.t[k]; if (best == null || Math.abs(tc - (t + st.after * H)) < Math.abs(best - (t + st.after * H))) best = tc; } }
+    const tc2 = best ?? t + st.after * H, s2 = resState(r2, tc2), sel2 = seleno(tc2, s2), rp2 = vnorm(sel2.r), eps2 = -MU_M / (rp2 + R_MOON + st.apo);
+    const dvE = vnorm(sel2.v) - Math.sqrt(2 * (eps2 + MU_M / rp2));
+    const fb2 = finiteBurn({ tCenter: tc2, startState: tt => Array.from(resState(r2, tt)), engine: orbEng, dirLaw: retro, D0: Math.max(2, propForDv(s2[6], Math.abs(dvE), orbEng.isp) / (orbEng.thrust / (orbEng.isp * G0))), metric: (ye, te) => energySel(te, ye) - eps2, maxProp: P.tankOf(orbEngId).propLeft });
+    ship.add(resToSeg(cisInt(t, y, fb2.tIgn, {}), 'lunar orbit')); ship.add(resToSeg(fb2.res, st.name || 'orbit lowering', { stage: orbEngId }, fb2.burn));
+    const u2 = fb2.res.y[0][6] - fb2.res.y[fb2.res.y.length - 1][6], d2 = dvForProp(fb2.res.y[0][6], u2, orbEng.isp) * 1000; P.tankOf(orbEngId).propLeft -= u2;
+    t = fb2.res.tEnd; y = Array.from(fb2.res.y[fb2.res.y.length - 1]);
+    const sl = seleno(t, y), el = rv2coe(sl.r, sl.v, MU_M);
+    M.burn({ name: st.name || `Lunar orbit lowering ${i + 1}`, t: fb2.tIgn, dur: fb2.D, dv: d2, engine: orbEng.name, isp: orbEng.isp, prop: u2, m0: fb2.res.y[0][6], obj: 'ship', propType: orbEng.prop });
+    M.ev(fb2.tIgn, 'ship', st.name || `Lunar orbit lowering ${i + 1}`, `${st.desc || 'A braking burn at the low point of the orbit brings the high point down.'} ${fmtDur(fb2.D)}, Δv ${d2.toFixed(0)} m/s → ${Math.round(el.rp - R_MOON)} × ${Math.round(el.ra - R_MOON).toLocaleString()} km, period ${fmtDur(el.period)}.`, 'burn', { dv: d2 });
+    if (fb2.short) M.warnings.push('Insufficient propellant to lower the lunar orbit.');
   }
   const tLOIend = t;
   // lunar orbit events (Earthrise etc.)

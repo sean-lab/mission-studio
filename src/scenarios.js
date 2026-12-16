@@ -121,6 +121,34 @@ const SCENARIOS = [
       ],
     },
   },
+  {
+    id: 'chandrayaan3', title: 'Chandrayaan-3', year: 2023, agency: 'ISRO', status: 'Flown', crewed: false, dest: 'moon', tag: 'Soft landing near the south pole',
+    blurb: 'India’s first Moon landing, and the first near the lunar south pole. With no stage powerful enough to throw it straight at the Moon, the spacecraft climbed there on a 440-newton engine: five burns over eleven days stretched its Earth orbit, a sixth sent it across, and five more brought it down to a low lunar orbit before the lander Vikram set down at 69°S.',
+    real: { 'Launch': '2023-07-14 09:05 UTC, LVM3-M4, Sriharikota — into 170 × 36,500 km', 'Earth-bound orbits': '15–25 July: 41,762 → 41,603 (perigee 226) → 51,400 → 71,351 → 127,603 km', 'Trans-lunar injection': '2023-07-31 about 18:45 UTC → 288 × 369,328 km', 'Lunar orbit insertion': '2023-08-05 about 13:45 UTC → 164 × 18,074 km', 'Lunar orbit': '6–16 Aug: 170 × 4,313 → 174 × 1,437 → 151 × 179 → 153 × 163 km', 'Lander separation': '2023-08-17; then 113 × 157 and 25 × 134 km', 'Landing': '2023-08-23 12:33 UTC, 69.37°S 32.32°E (“Shiv Shakti point”)', 'Mass': '3,900 kg: propulsion module 2,148 kg, lander 1,752 kg with the 26 kg rover' },
+    cfg: {
+      name: 'Chandrayaan-3', profile: 'lunar-landing-oneway', launcher: 'lvm3', spacecraft: 'chandrayaan3', crew: 0, shipName: 'Chandrayaan-3', landerName: 'Vikram lander',
+      site: 'SDSC', launch: '2023-07-14T09:05:17Z', parking: { hp: 170, ha: 36500 }, tliMET: 417.6, tof: 114, sepAfter: 20, mccAfterTLI: 30,
+      sepName: 'Spacecraft separation', sepDesc: 'Sixteen minutes after liftoff the C25 stage shuts down and Chandrayaan-3 is pushed free. From here it has only its own small engine.',
+      raise: [
+        { at: 'peri', n: 2, ha: 41762, name: 'Earth-bound manoeuvre 1' },
+        { at: 'apo', n: 4, hp: 226, name: 'Earth-bound manoeuvre 2', desc: 'The one burn at apogee: it lifts the perigee clear of the thin upper air.' },
+        { at: 'peri', n: 3, ha: 51400, name: 'Earth-bound manoeuvre 3' },
+        { at: 'peri', n: 3, ha: 71351, name: 'Earth-bound manoeuvre 4' },
+        { at: 'peri', n: 5, ha: 127603, name: 'Earth-bound manoeuvre 5', desc: 'The last and longest step. The orbit now takes more than two days, and its period is what sets the date of the injection.' },
+      ],
+      raiseTLI: { n: 3 },
+      perilune: 164, loi: { apo: 18074, steps: [
+        { after: 24, apo: 4313, name: 'Lunar-bound manoeuvre 1' }, { after: 68, apo: 1437, name: 'Lunar-bound manoeuvre 2' },
+        { after: 118, apo: 179, name: 'Lunar-bound manoeuvre 3' }, { after: 45, apo: 163, name: 'Lunar-bound manoeuvre 4', desc: 'A last trim leaves the orbit almost circular.' } ] },
+      landing: { lat: -69.373, lon: 32.319, name: 'Shiv Shakti point, between Manzinus C and Simpelius N' },
+      undockMET: 814.7, pdiMET: 963.15, landMET: 963.46, pdiAlt: 20, // (the braking began 30 km up; from there this lander model, with its thrust barely above its lunar weight, comes down short)
+      scripted: [
+        { when: 'surface', afterLanding: 4.0, name: 'Pragyan rolls out', desc: 'About four hours after touchdown, once the dust has settled, a side panel folds down into a ramp and the six-wheeled, 26 kg rover Pragyan drives onto the Moon. It moves at a centimetre a second, and its wheels leave the tread pattern cut into them in the soil.', kind: 'photo' },
+        { when: 'surface', afterLanding: 46.0, name: 'First measurements', desc: 'Vikram pushes its thermal probe into the ground and finds the soil about 50 °C at the surface and far below freezing eight centimetres down. Pragyan’s laser spectrometer later finds sulphur in the soil. Both are solar-powered and built for one lunar day, about fourteen Earth days.' },
+      ],
+      undockName: 'Lander module separates', undockDesc: 'Vikram, with the rover Pragyan inside, separates from the propulsion module, which stays in lunar orbit.',
+    },
+  },
   // ------------------------------------------------------------------ MARS
   {
     id: 'mariner4', title: 'Mariner 4', year: 1965, agency: 'NASA / JPL', status: 'Flown', crewed: false, dest: 'mars', tag: 'Mars flyby (one-way)',

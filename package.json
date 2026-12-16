@@ -7,7 +7,7 @@
   "scripts": {
     "build": "node build.js",
     "serve": "python3 -m http.server -d dist 8000",
-    "test": "node test/t_core.js && node test/t_lunar.js && node test/t_mission.js && node test/t_jwst_data.js && node test/t_halo.js && node test/t_vostok.js && node test/t_mission.js jwst"
+    "test": "node test/t_core.js && node test/t_lunar.js && node test/t_mission.js && node test/t_jwst_data.js && node test/t_halo.js && node test/t_vostok.js && node test/t_chandrayaan.js && node test/t_mission.js jwst"
   },
   "engines": { "node": ">=18" }
 }
