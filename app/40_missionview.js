@@ -283,7 +283,7 @@ function updateCraft(c, t, camPos) {
       const sp = model.userData.chuteSpec && model.userData.chuteSpec[ch >= 2 ? 2 : 1]; // a model's own canopies: [how many, metres across]
       const n = sp ? sp[0] : dgb ? 1 : (ch >= 2 ? (capR > 1.5 ? 3 : 1) : 2);
       const diam = sp ? sp[1] : dgb ? (c.o.model === 'msl' ? 21.5 : 16) : ch >= 2 ? (capR > 2.2 ? 35 : capR > 1.5 ? 25.4 : 9) : (capR > 1.5 ? 5 : 2);
-      c.chute = makeChutes(dgb ? 'dgb' : 'ring', n, diam, capR); c.chute.position.y = (model.userData.chuteY || 3) - model.userData.yc + (c.yOff || 0); c.node.add(c.chute);
+      c.chute = makeChutes(dgb ? 'dgb' : 'ring', n, diam, capR); c.chute.position.y = (model.userData.chuteY || 3) - model.userData.yc + (c.yOff || 0); c.node.add(c.chute); c.chuteTop = c.chute.position.y + diam * 1.75; // m above the craft: the canopy's crown
     }
     c.chuteKey = chKey;
   }

@@ -210,7 +210,10 @@ function setPose(pose) {
 const DIR = { key: '', since: 0, blend: null, offAz: 0, offEl: 0, zoomK: 1, lensUser: null, lastT: null, dist: null, prm: null, shot: null };
 function activeCraft(t) {
   const L = craftById('lander'); if (L && L.s && t >= L.o.t0 + 1 && t <= L.o.t1 - 1) return L;
-  const S = craftById('ship'); if (!S || t <= S.o.t1) return S;
+  const S = craftById('ship');
+  // a cosmonaut who left the capsule on the way down (Vostok): once the capsule is on the ground, the one still in the air
+  const Pp = craftById('pilot'); if (Pp && S && t >= Pp.o.t0 + 1 && t <= Pp.o.t1 - 1) { const g = S.o.segs.find(q => q.type === 'surface'); if (g && t > g.t0 + 20) return Pp; }
+  if (!S || t <= S.o.t1) return S;
   // the primary craft's flight is over (its samples went on to another craft, as on a sample return): the craft that carries the mission on
   let best = null; for (const c of MV.crafts) { if (/^debris|^upper$|^sm$/.test(c.o.id) || c.o.model === 'stage') continue; if (t >= c.o.t0 && t <= c.o.t1 && (!best || c.o.t1 > best.o.t1)) best = c; }
   return best || S;
@@ -259,7 +262,11 @@ function directorShot(c, t) {
     return { key: 'ascent', mode: 'chase', az: (200 + 45 * smoothstep((alt - 45) / 70)) * DEG, el, dist, lens: 35, label: 'Ascent', blend: 4500 };
   }
   if (isShuttle(md)) { const sh = shuttleShot(c, t, s, ex, cfgL, L); if (sh) return sh; }
-  if (ex.chute) return { key: 'chute', mode: 'chase', az: 120 * DEG, el: -8 * DEG, dist: Math.max(L * 25, 0.09), lens: 35, drift: 0.05, label: 'Parachutes' };
+  if (ex.chute) { // the craft and its canopies together: aim between them, far enough back for both
+    const H = c.chute && c.chute.visible && c.chuteTop > 0 ? c.chuteTop * 0.001 : 0, sh = { key: 'chute', mode: 'chase', az: 120 * DEG, el: -8 * DEG, dist: Math.max(L * 25, 0.09, H * 2.1), lens: 35, drift: 0.05, label: 'Parachutes' };
+    if (H > 0.012) sh.aimH = H * 0.46;
+    return sh;
+  }
   if ((ex.heat > 2 || ex.q > 300) && alt < 140) return { key: 'entry', mode: 'chase', az: 65 * DEG, el: 8 * DEG, dist: L * 7, lens: 35, label: 'Entry' };
   if (s.surface || (cfgL && cfgL.landed)) return { key: 'surface', mode: 'chase', az: 150 * DEG, el: 10 * DEG, dist: Math.max(L * 6, 0.025), lens: 35, drift: 0.025, label: 'Surface' };
   if (s.T > 0) {

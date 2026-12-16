@@ -127,16 +127,31 @@ function vostokIM() {
   for (const a of [1.9, 5.0]) { const c = Math.cos(a), s = Math.sin(a), t = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.012, 5, 20), stl); t.position.set(c * 1.3, 0.75, s * 1.3); t.rotation.y = -a; g.add(t); g.add(r7Rod(new THREE.Vector3(c * 1.0, 0.8, s * 1.0), new THREE.Vector3(c * 1.3, 0.55, s * 1.3), 0.012, stl, 5)); } // the command link's loops
   g.userData = { len: L, engineY: -0.45, engineR: 0.28 }; return g;
 }
+function vostokHelmetMat() {
+  return lnMat('vk-helmet', () => {
+    const t = skinTex(512, 256, (g, w, h) => { g.fillStyle = '#efefea'; g.fillRect(0, 0, w, h); g.fillStyle = '#c21f1a'; g.font = `bold ${0.16 * h}px Helvetica, Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('СССР', 0.75 * w, 0.27 * h); }); // the letters painted on the helmet above the visor
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.4, metalness: 0.05 });
+  });
+}
+// the cosmonaut in the orange suit: standing under the canopy, or sitting on the ejection seat (legs forward)
 function vostokPilot(seat) {
-  const g = new THREE.Group(), or = mat('#e0701f', 'fabric'), wh = mat('#eeeeea', 'paint'), bk = mat('#1d1f22', 'fabric');
-  for (const s of [-1, 1]) { const leg = cyl(0.085, 0.1, 0.82, or, 10); leg.position.set(s * 0.11, 0.06, 0); g.add(leg); const boot = box(0.13, 0.08, 0.28, bk); boot.position.set(s * 0.11, 0, 0.05); g.add(boot);
-    const arm = cyl(0.06, 0.075, 0.62, or, 8); arm.position.set(s * 0.28, 0.83, 0); arm.rotation.z = s * 0.12; g.add(arm); const glove = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), bk); glove.position.set(s * 0.21, 0.8, 0); g.add(glove); }
-  const torso = box(0.44, 0.62, 0.26, or); torso.position.y = 0.86; g.add(torso);
-  const helm = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 14), wh); helm.position.y = 1.62; g.add(helm);
-  const visor = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 10), mat('#0d1218', 'glass')); visor.position.set(0, 1.62, 0.07); g.add(visor);
-  if (seat) { const st = mat('#7c8288', 'metal'); const back = box(0.56, 1.35, 0.12, st); back.position.set(0, 0.35, -0.24); g.add(back); const pan = box(0.56, 0.14, 0.22, st); pan.position.set(0, 0.3, -0.2); g.add(pan); const head = box(0.4, 0.3, 0.16, st); head.position.set(0, 1.62, -0.26); g.add(head);
-    for (const s of [-1, 1]) { const b = cyl(0.07, 0.07, 0.5, mat('#3a3d42', 'metal'), 10); b.position.set(s * 0.2, -0.05, -0.3); g.add(b); } } // the seat's two rocket tubes
-  g.userData = { len: 1.78, footY: 0, capsuleR: 0.3, chuteY: 1.9, chuteSpec: { 1: [1, 1.8], 2: [1, 10.3] } }; return g;
+  const g = new THREE.Group(), or = mat('#e0701f', 'fabric'), bk = mat('#1d1f22', 'fabric'), V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const limb = (a, b, r, m) => { const d = new THREE.Vector3().subVectors(b, a), o = new THREE.Mesh(new THREE.CapsuleGeometry(r, d.length(), 4, 10), m); o.position.copy(a).add(b).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); g.add(o); return o; };
+  const hip = 0.9, sh = 1.42;
+  for (const s of [-1, 1]) {
+    if (seat) { limb(V(s * 0.11, hip, 0), V(s * 0.12, hip + 0.02, 0.42), 0.085, or); limb(V(s * 0.12, hip + 0.02, 0.42), V(s * 0.12, hip - 0.42, 0.5), 0.07, or); limb(V(s * 0.12, hip - 0.46, 0.5), V(s * 0.12, hip - 0.46, 0.62), 0.065, bk); }
+    else { limb(V(s * 0.11, hip, 0), V(s * 0.12, 0.5, 0.02), 0.085, or); limb(V(s * 0.12, 0.5, 0.02), V(s * 0.12, 0.1, 0), 0.07, or); limb(V(s * 0.12, 0.06, 0), V(s * 0.12, 0.06, 0.13), 0.065, bk); }
+    limb(V(s * 0.25, sh, 0), V(s * 0.31, sh - 0.3, 0.03), 0.065, or); limb(V(s * 0.31, sh - 0.3, 0.03), V(s * 0.28, sh - 0.52, 0.17), 0.055, or);
+    const gl = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), bk); gl.position.set(s * 0.27, sh - 0.57, 0.21); g.add(gl);
+  }
+  limb(V(0, hip + 0.02, 0), V(0, sh - 0.06, 0), 0.19, or).scale.z = 0.72; // the trunk
+  const pack = box(0.3, 0.22, 0.1, mat('#d8d5cc', 'fabric')); pack.position.set(0, sh - 0.42, 0.14); g.add(pack); // the chest pack
+  const neck = cyl(0.12, 0.13, 0.08, mat('#9aa0a6', 'metal'), 16); neck.position.y = sh + 0.04; g.add(neck);
+  const helm = new THREE.Mesh(new THREE.SphereGeometry(0.165, 24, 16), vostokHelmetMat()); helm.position.y = sh + 0.24; helm.rotation.y = Math.PI; g.add(helm);
+  const visor = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 12), mat('#0d1218', 'glass')); visor.scale.set(1, 0.8, 1); visor.position.set(0, sh + 0.21, 0.065); g.add(visor);
+  if (seat) { const st = mat('#7c8288', 'metal'); const back = box(0.56, 1.25, 0.1, st); back.position.set(0, hip - 0.3, -0.22); g.add(back); const pan = box(0.56, 0.1, 0.5, st); pan.position.set(0, hip - 0.24, 0.1); g.add(pan); const head = box(0.42, 0.34, 0.14, st); head.position.set(0, sh + 0.1, -0.25); g.add(head);
+    for (const s of [-1, 1]) { const b = cyl(0.07, 0.07, 0.55, mat('#3a3d42', 'metal'), 10); b.position.set(s * 0.2, hip - 0.75, -0.3); g.add(b); const ar = box(0.06, 0.06, 0.4, st); ar.position.set(s * 0.3, hip + 0.12, 0.05); g.add(ar); } } // the seat's two rocket tubes, its arm rests
+  g.userData = { len: sh + 0.42, footY: 0, capsuleR: 0.3, chuteY: sh + 0.3, chuteSpec: { 1: [1, 1.8], 2: [1, 10.3] } }; return g;
 }
 // parts: 'capsule' the descent module, 'service' the instrument module, 'pilot' (and 'seat'); flags: charred, hatch (false:
 // the cosmonaut's hatch is gone), stowed
@@ -147,7 +162,7 @@ function vostokModel(has, flags, mounts) {
     const im = vostokIM(); g.add(im); mounts.push({ y: -0.45, r: 0.28, tag: 'IM' });
     if (!has('capsule')) { g.userData = { len: VK.imL }; return g; }
     const b = vostokBall(false, true), y0 = VK.imL - VK.sink; b.position.y = y0; g.add(b);
-    for (let k = 0; k < 4; k++) { const t = new THREE.Mesh(new THREE.TorusGeometry(VK.R + 0.015, 0.02, 5, 28, Math.PI * 0.62), stl); t.rotation.y = k * Math.PI / 2 + 0.2; t.rotation.z = Math.PI * 0.5 - Math.PI * 0.62; t.rotation.order = 'YZX'; t.position.y = y0 + VK.R; g.add(t); } // the four straps that hold the sphere down
+    for (let k = 0; k < 4; k++) { const pv = new THREE.Group(), t = new THREE.Mesh(new THREE.TorusGeometry(VK.R + 0.015, 0.02, 5, 28, Math.PI * 0.68), stl); t.rotation.z = Math.PI / 2 - Math.PI * 0.68; pv.add(t); pv.rotation.y = k * Math.PI / 2 + 0.2; pv.position.y = y0 + VK.R; g.add(pv); } // the four straps that hold the sphere down: arcs from the lock on top
     const lock = cyl(0.12, 0.12, 0.08, stl, 12); lock.position.y = y0 + 2 * VK.R; g.add(lock);
     for (const a of [0.9, 4.0]) g.add(r7Rod(new THREE.Vector3(Math.cos(a) * 0.5, y0 + VK.R + 1.03, Math.sin(a) * 0.5), new THREE.Vector3(Math.cos(a) * 1.0, y0 + VK.R + 1.9, Math.sin(a) * 1.0), 0.012, stl, 5));
     g.userData = { len: y0 + 2 * VK.R }; return g;

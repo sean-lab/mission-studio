@@ -122,6 +122,9 @@ void main() {
   vec3 sky = aSkyLight(aRg, mus) * (1.0 - 0.3 * shadow);
   vec3 alb = texture2D(tDay, vUv).rgb * mix(detailAt(vUv, dist), 1.0, ocean);
   alb = mix(alb, max(alb, vec3(0.004, 0.012, 0.036)), ocean); // deep water's own colour (the Blue Marble paints the open sea flat and darker)
+  // The map is the land as seen from space, where fields and forest are very dark. From a few kilometres up and on the
+  // ground the same land is several times brighter: lift its darkest tones as the camera comes down.
+  { float lum = dot(alb, vec3(0.2126, 0.7152, 0.0722)), low = (1.0 - ocean) * (1.0 - smoothstep(4.0, 40.0, aCamH)); alb *= mix(1.0, clamp(0.075 / max(lum, 0.004), 1.0, 8.0), low); }
   vec3 col = alb * (sun * max(dot(Nb, L), 0.0) + sky);
   // the sea: glint off wind-ruffled water (Cox–Munk slopes, ~6 m/s wind), the sky's reflection, both rising towards
   // grazing angles (Fresnel)
