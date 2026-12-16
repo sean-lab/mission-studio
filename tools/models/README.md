@@ -35,6 +35,7 @@ node frame.mjs <file.gltf>                   # a model's principal axes and exte
 | Asset | Source | Parts |
 |---|---|---|
 | `apollo_lm.glb` | `3D Models/Apollo Lunar Module` | `descent`: feet at y = −1.8 m. `ascent`: origin at the top of the descent stage. |
+| `vostok.glb` | Sketchfab: "vostok-1(spaceship)" by bazylevnik0, **CC BY-NC 4.0 (non-commercial only)** → `downloads/vostok/scene.gltf` | `capsule`, `aerials`, `straps`, `service`, all in one frame: +Y up the axis, metres, the instrument module's foot at y = 0 and the sphere's centre at y = 3.15. |
 | `orion_cm.glb` | `3D Printing/Orion Capsule/Orion Capsule (no fbc).stl` (a binary STL: one shell, no materials) | `cm`, one part in the app's crew-module frame: +Y up the axis, metres, the heat shield's apex at y = −0.52. Four primitives by where the surface lies: `shield`, `shell` (with texture coordinates round the cone; the app brings the tile texture), `recess` (window wells, ports), `bay` (the open forward bay). |
 | `perseverance.glb` | `3D Models/Mars 2020 Perseverance Rover` | `body`: wheels on the ground at y = 0, +Z forward. `wheel0`–`wheel5`: pivots on the axles, `extras.wheel` = radius. `legs`: the suspension's pieces below the belly and the front and rear legs. `mast`: pivot at the shoulder hinge, `extras.deploy` = axis and angle that raise it. |
 | `iss.glb` | `3D Models/International Space Station (ISS) (D) (IGOAL)` | `iss`, one part: the station as in July 2011. The station's frame: +Y forward, +Z zenith, +X starboard, metres, PMA-2's docking face at (0, 21.5, 0). |

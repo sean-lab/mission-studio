@@ -263,6 +263,34 @@ const RECIPES = {
       'JWST-silver-sm': SKIN, 'JWST-silver-fl': SKIN, 'JWST-silver2-fl': SKIN, 'JWST-greyfla-fl': SKIN, 'whitepaint_lambert': PAINT, 'JWST-SolarPanel-22': { ...PAINT, color: [0.7, 0.76, 0.88] }, 'JWST-bronze-sm': SKIN, 'Default': SKIN,
     },
   },
+  // Vostok 3KA: "vostok-1(spaceship)" by bazylevnik0 (Sketchfab, CC BY-NC 4.0 — non-commercial use only; see the README's
+  // credits). https://sketchfab.com/3d-models/vostok-1spaceship-544baa13ab9d4edd87873f14d8dcd93e → downloads/vostok/scene.gltf
+  // 128 meshes, plain materials, no textures. The model lies tilted, its sphere (1.0 unit in radius) at the origin and the
+  // braking engine at (2.53, −0.71, 0.29): `pre` moves the sphere's centre to the origin and turns the axis to +Y, the
+  // sphere uppermost. Frame: the app's Vostok (app/3f_vostok.js), metres, y = 0 at the foot of the instrument module
+  // and the sphere's centre at y = 3.15. Parts: `capsule` the sphere and what is flush with it; `aerials` the antennas
+  // on its far side, which burn away on entry; `straps` the two bands round it and the cable mast, let go at
+  // separation; `service` the instrument module with its gas bottles, shutters, antennas and engine.
+  vostok: {
+    dl: 'vostok/scene.gltf',
+    pre: [0.27075, -0.95698, -0.10436, 0, 0.96265, 0.26915, 0.02935, 0, 0, -0.10841, 0.99411, 0, 0.035 * 0.27075 - 0.015 * 0.96265, -0.035 * 0.95698 - 0.015 * 0.26915 - 0.005 * 0.10841, -0.035 * 0.10436 - 0.015 * 0.02935 + 0.005 * 0.99411, 1],
+    scale: 1.15,
+    parts: { capsule: { from: 0, to: 3.15 }, aerials: { from: 0, to: 3.15 }, straps: { from: 0, to: 3.15 }, service: { from: 0, to: 3.15 } },
+    part: (name, b, node) => {
+      const top = (node.getParentNode() && node.getParentNode().getName()) || '', c = [0, 1, 2].map(k => (b.min[k] + b.max[k]) / 2 - [-0.035, 0.015, -0.005][k]);
+      const t = c[0] * 0.95698 - c[1] * 0.26915 + c[2] * 0.10841, r = Math.hypot(...c); // along the axis from the sphere toward the engine; from the sphere's centre
+      if (/^Sphere_2/.test(top)) return 'capsule';
+      if (/^Torus\.00[67]_/.test(top) || /^Cube_24/.test(top)) return 'straps';
+      if (t < 0.2) return r < 1.12 ? 'capsule' : 'aerials';
+      return 'service';
+    },
+    simplify: 0.0015, dedupMaterials: true,
+    materialsLike: [ // by the start of the name (the file repeats each material under numbered names)
+      [/^basic-metal-clearcoat/, { color: [0.78, 0.79, 0.8], metal: 0.6, rough: 0.36 }], [/^basic-metal/, { color: [0.62, 0.64, 0.66], metal: 0.7, rough: 0.42 }],
+      [/^graygreen/, { color: [0.36, 0.4, 0.33], metal: 0.15, rough: 0.6 }], [/^green-metal/, { color: [0.16, 0.26, 0.12], metal: 0.4, rough: 0.45 }],
+      [/^yellow/, { color: [0.5, 0.36, 0.14], metal: 0.5, rough: 0.4 }], [/^white/, { color: [0.85, 0.85, 0.83], metal: 0, rough: 0.6 }],
+    ],
+  },
   // Orion crew module: NASA's printable model (NASA 3D Resources, 3D Printing/Orion Capsule), the capsule without its forward
   // bay cover: the back shell with its window wells, hatch and thruster ports, the heat shield, and the open forward bay
   // with the docking tunnel and the parachutes' mortars. One STL shell without materials or texture coordinates, 16.31
@@ -347,18 +375,20 @@ for (const name of names.length ? names : Object.keys(RECIPES)) {
     if (n.getSkin()) { n.dispose(); dropped++; continue; }
     const b = getBounds(n), size = Math.max(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]);
     if (size < (R.minSize || 0)) { n.dispose(); dropped++; continue; }
-    const p = R.part(n.getName(), b); if (!p) { n.dispose(); dropped++; continue; }
+    const p = R.part(n.getName(), b, n); if (!p) { n.dispose(); dropped++; continue; }
     // bake the node's world transform and the part's scale and offset into the vertices
     const o = R.parts[p], M = [S, 0, 0, 0, 0, S, 0, 0, 0, 0, S, 0, 0, o.to - o.from * S, 0, 1];
     const mesh = n.getMesh(); if (mesh.listParents().filter(x => x !== root).length > 1) n.setMesh(mesh.clone());
-    transformMesh(n.getMesh(), mul(M, n.getWorldMatrix())); holders[p].push(n.getMesh());
+    transformMesh(n.getMesh(), mul(M, R.pre ? mul(R.pre, n.getWorldMatrix()) : n.getWorldMatrix())); holders[p].push(n.getMesh()); // (R.pre: a turn and shift of the whole file first, column-major)
   }
   // the source's hierarchy goes; only the parts stay in the scene
   for (const n of scene.listChildren()) if (!Object.values(groups).includes(n)) { scene.removeChild(n); }
   for (const m of root.listMaterials()) {
     if (R.materials || R.defaultMaterial) { const t = (R.materials || {})[m.getName()] || R.defaultMaterial; if (t) { m.setMetallicFactor(t.metal).setRoughnessFactor(t.rough); if (t.color) m.setBaseColorFactor([...t.color, 1]); if (t.emissive) m.setEmissiveFactor(t.emissive); } }
+    for (const [re, t] of R.materialsLike || []) if (re.test(m.getName())) { m.setMetallicFactor(t.metal).setRoughnessFactor(t.rough).setBaseColorFactor([...t.color, 1]); break; }
     m.setDoubleSided(true);
   }
+  if (R.dedupMaterials) { for (const m of root.listMaterials()) m.setName(m.getName().replace(/\.\d+$/, '')); await doc.transform(dedup({ propertyTypes: ['Material'] })); } // the same material under many names: one
   // one mesh per part, one primitive per material: a few draw calls instead of one per source mesh
   await doc.transform(weld());
   for (const [p, g] of Object.entries(groups)) {

@@ -152,6 +152,7 @@ function preloadDetailedModels(md) {
     if ((sc === 'apollo' || sc === 'apolloCSM') && parts.some(p => p === 'lander' || p === 'descent' || p === 'ascent')) want.add('apollo_lm');
     if (sc === 'msl' && (parts.includes('lander') || (parts.includes('aeroshell') && L.hs === false))) want.add('perseverance'); // (the rover shows once the heat shield is gone)
     if (sc === 'orion' || sc === 'capsuleHab' || (L.launcher && L.sc === 'orion')) want.add('orion_cm');
+    if (sc === 'vostok' || (L.launcher && o.model === 'vostok')) want.add('vostok');
     if (o.model === 'shuttle') want.add('orbiter');
     if (L.orbiter) orbiterLivery(L.orbiter); // the flight's orbiter in its markings (the stack's and the orbiter's own configurations)
     if (o.model === 'iss') want.add('iss');

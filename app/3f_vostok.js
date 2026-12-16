@@ -155,18 +155,27 @@ function vostokPilot(seat) {
 }
 // parts: 'capsule' the descent module, 'service' the instrument module, 'pilot' (and 'seat'); flags: charred, hatch (false:
 // the cosmonaut's hatch is gone), stowed
+// The spacecraft is drawn with "vostok-1(spaceship)" by bazylevnik0 (assets/vostok.glb, built by tools/models; CC BY-NC 4.0)
+// over the built-in shapes: `parts` of the file, the first in place of the fallback and the rest beside it. y: where the
+// file's frame (the instrument module's foot at 0, the sphere's centre at 3.15) sits in the fallback's.
+function vostokDetail(fallback, parts, y = 0) {
+  return detailPart('vostok', parts[0], fallback, { y, extra: g => { for (const p of parts.slice(1)) { const src = DETAIL.ready.vostok && DETAIL.ready.vostok[p]; if (src) { const m = new THREE.Group(); m.add(src.clone()); m.position.y = y; g.add(m); } } } });
+}
 function vostokModel(has, flags, mounts) {
   if (has('pilot')) return vostokPilot(has('seat'));
   const g = new THREE.Group(), stl = mat('#aeb3b6', 'metal');
   if (has('service')) {
-    const im = vostokIM(); g.add(im); mounts.push({ y: -0.45, r: 0.28, tag: 'IM' });
-    if (!has('capsule')) { g.userData = { len: VK.imL }; return g; }
-    const b = vostokBall(false, true), y0 = VK.imL - VK.sink; b.position.y = y0; g.add(b);
-    for (let k = 0; k < 4; k++) { const pv = new THREE.Group(), t = new THREE.Mesh(new THREE.TorusGeometry(VK.R + 0.015, 0.02, 5, 28, Math.PI * 0.68), stl); t.rotation.z = Math.PI / 2 - Math.PI * 0.68; pv.add(t); pv.rotation.y = k * Math.PI / 2 + 0.2; pv.position.y = y0 + VK.R; g.add(pv); } // the four straps that hold the sphere down: arcs from the lock on top
-    const lock = cyl(0.12, 0.12, 0.08, stl, 12); lock.position.y = y0 + 2 * VK.R; g.add(lock);
-    for (const a of [0.9, 4.0]) g.add(r7Rod(new THREE.Vector3(Math.cos(a) * 0.5, y0 + VK.R + 1.03, Math.sin(a) * 0.5), new THREE.Vector3(Math.cos(a) * 1.0, y0 + VK.R + 1.9, Math.sin(a) * 1.0), 0.012, stl, 5));
+    const own = new THREE.Group(); own.add(vostokIM()); mounts.push({ y: -0.45, r: 0.28, tag: 'IM' });
+    if (!has('capsule')) { g.add(vostokDetail(own, ['service'])); g.userData = { len: VK.imL }; return g; }
+    const b = vostokBall(false, true), y0 = VK.imL - VK.sink; b.position.y = y0; own.add(b);
+    for (let k = 0; k < 4; k++) { const pv = new THREE.Group(), t = new THREE.Mesh(new THREE.TorusGeometry(VK.R + 0.015, 0.02, 5, 28, Math.PI * 0.68), stl); t.rotation.z = Math.PI / 2 - Math.PI * 0.68; pv.add(t); pv.rotation.y = k * Math.PI / 2 + 0.2; pv.position.y = y0 + VK.R; own.add(pv); } // the four straps that hold the sphere down: arcs from the lock on top
+    const lock = cyl(0.12, 0.12, 0.08, stl, 12); lock.position.y = y0 + 2 * VK.R; own.add(lock);
+    for (const a of [0.9, 4.0]) own.add(r7Rod(new THREE.Vector3(Math.cos(a) * 0.5, y0 + VK.R + 1.03, Math.sin(a) * 0.5), new THREE.Vector3(Math.cos(a) * 1.0, y0 + VK.R + 1.9, Math.sin(a) * 1.0), 0.012, stl, 5));
+    g.add(vostokDetail(own, ['service', 'capsule', 'aerials', 'straps']));
     g.userData = { len: y0 + 2 * VK.R }; return g;
   }
-  const b = vostokBall(!!flags.charred, flags.hatch !== false); g.add(b);
+  // the descent module alone: the file's sphere until the heat of entry (its antennas burn away, its skin chars); after that the built-in one
+  const b = vostokBall(!!flags.charred, flags.hatch !== false);
+  g.add(flags.charred || flags.hatch === false ? b : vostokDetail(b, ['capsule', 'aerials'], -(VK.imL - VK.sink)));
   g.userData = { len: 2 * VK.R, footY: 0, capsuleR: VK.R, chuteY: 2 * VK.R, chuteSpec: { 2: [1, 27] } }; return g;
 }
