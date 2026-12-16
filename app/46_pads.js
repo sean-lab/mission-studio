@@ -658,6 +658,30 @@ function padSite1(md) {
   animate(md.M.t0 - 3600);
   return { group: g, stand, glow, deckY: H, animate, foot: 7, trenchD: 30, block: F.map(([e, n]) => padBlock(e, n, 2, 3.5)) };
 }
+// ---------------- LVM3 on the Second Launch Pad at Sriharikota (Chandrayaan-3, 2023) ----------------
+// The rocket is stacked in an assembly building and rolls out standing on its mobile pedestal, along a kilometre of rail
+// track, to a pad that has only what it cannot bring: the umbilical tower beside the rocket with its swing arms, the jet
+// deflector under the pedestal with its duct toward the sea, four lightning towers and the water tower of the sound
+// suppression system. The Bay of Bengal is under a kilometre to the east. Sizes are estimated from photographs.
+function padSLP(md) {
+  const M = padMats(), k = padKit(), g = new THREE.Group(), deck = 8.5, stand = deck - 1.8, L = LAUNCHERS.lvm3, y0 = stand + L.stages[0].eng.len; // y0: the foot of the core's body
+  k.box(M.concrete, 0, 0, 0, 90, 0.3, 110); k.box(M.soot, 28, 0.3, 0, 46, 0.05, 12); // the apron; the duct's mouth, toward the sea
+  k.box(M.grey, 0, 1.6, 0, 22, deck - 1.6, 17); k.box(M.greyD, 0, 0, 0, 19, 1.6, 14); // the pedestal on its bogies
+  for (const e of [-L.stages[0].booster.offset, 0, L.stages[0].booster.offset]) k.cyl(M.black, e, deck - 0.02, 0, e ? 2.0 : 2.3, e ? 2.0 : 2.3, 0.06, 28); // the openings the nozzles hang in
+  for (const [e, n] of [[-9, -6.5], [9, -6.5], [9, 6.5], [-9, 6.5]]) k.box(M.yellow, e, deck, n, 1.2, 1.1, 1.2);
+  for (const n of [-5, 5]) k.box(M.steelD, -480, 0.3, n, 960, 0.2, 0.4); // the track from the assembly building
+  k.box(M.rock, -480, 0.3, 0, 960, 0.05, 14);
+  // the umbilical tower north of the rocket, and its arms to the core, the cryogenic stage and the fairing
+  padLattice(k, M.grey, 0, 14, 8, 0, 66, { step: 6, core: 2.6, coreMat: M.greyD, col: 0.6, beam: 0.35 }); k.box(M.greyD, 0, 66, 14, 9, 1.0, 9); k.cyl(M.galv, 0, 67, 14, 0.12, 0.12, 9, 8);
+  for (const [y, w] of [[y0 + 16, 1.4], [y0 + 24, 1.6], [y0 + 33, 1.2]]) { k.beam(M.greyD, PV(0, y, 10), PV(0, y - 0.6, 2.6), w, 1.0); k.box(M.greyL, 0, y - 1.0, 9.5, 3.0, 2.2, 2.2); }
+  for (let i = 1; i < 11; i++) k.box(M.greyL, 0, i * 6 - 0.15, 14, 8.6, 0.3, 8.6);
+  const T = [[-70, 62], [70, 62], [70, -62], [-70, -62]].map(([e, n]) => padLightningTower(k, e, n, 108, 12, 3.4));
+  padWaterTower(k, 95, -95, 46, 7, 9); k.box(M.greyL, -30, 0, 46, 24, 6, 12); k.box(M.greyL, 44, 0, 48, 12, 4.5, 9); padSphere(k, -120, -90, 6.5); padSphere(k, -140, -72, 5);
+  k.box(M.white, -985, 0, 0, 46, 84, 56); k.box(M.greyL, -961.8, 0, 0, 0.4, 70, 22); // the assembly building and its door
+  k.build(g); padGround(g, { sea: 90, shore: 800, roads: [[-45, 30, -960, 30, 10], [0, 55, 0, 900, 8]] });
+  const glow = padGlow(), lit = new THREE.Mesh(new THREE.PlaneGeometry(46, 12), glow); lit.rotation.x = -Math.PI / 2; lit.position.set(-28, 0.4, 0); g.add(lit);
+  return { group: g, stand, glow, deckY: deck, foot: 6, trenchD: 30, block: [padBlock(0, 14, 4, 3.5), ...T.map(p => padBlock(-p.x, p.z, 1.7, 3.5))] };
+}
 // which pad a mission stands on
 function padModel(md) {
   const site = md.cfg.site, lv = md.cfg.launcher;
@@ -668,6 +692,7 @@ function padModel(md) {
   if (site === 'CCSFS41') return padSLC41(md);
   if (site === 'CCSFS12') return padLC12(md);
   if (site === 'BAIKONUR1') return padSite1(md);
+  if (site === 'SDSC') return padSLP(md);
   if (site === 'WENCHANG') return padWenchang(md);
   if (site === 'KOUROU3') return padELA3(md);
   if (site === 'STARBASE') return padStarbase(md);

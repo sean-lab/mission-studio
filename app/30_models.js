@@ -457,11 +457,7 @@ function buildSC(model, parts, flags = {}) {
       break;
     }
     case 'vostok': { inner = vostokModel(has, flags, mounts); break; } // app/3f_vostok.js
-    case 'chandrayaan': {
-      if (has('orbiter')) { inner = new THREE.Group(); inner.add(probeBus(2.0, 1.6, 2.0)); const w = solarWing(4.0, 1.4, 2); w.position.set(1.0, 0.8, 0); inner.add(w); const l = sampleLander(true); l.position.y = 1.6 + 1.2; inner.add(l); mounts.push({ y: -0.2, r: 0.3, tag: 'PM' }); }
-      else { inner = sampleLander(true); inner.userData.footY = -1.2; if (!flags.landed) mounts.push({ y: -0.7, r: 0.35, tag: 'LDR' }); }
-      break;
-    }
+    case 'chandrayaan': { inner = chandrayaanModel(has, flags, mounts); break; } // app/3g_chandrayaan.js
   }
   if (!inner) { inner = probeBus(1.5, 1.5, 1.5, '#c9a043'); inner.userData.len = 1.5; mounts.push({ y: 0, r: 0.3, tag: 'any' }); }
   g.add(inner);

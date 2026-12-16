@@ -175,15 +175,15 @@ const LAUNCHERS = {
     blurb: 'India’s heaviest launcher: two S200 solid boosters, L110 liquid core and C25 cryogenic upper stage. Launched Chandrayaan-2 and -3.',
     stages: [
       { id: 'S200', name: '2 × S200 solid boosters', prop: 'solid', engine: 'S200', n: 2, thrustSL: 2 * 4.6e6, thrustVac: 2 * 5.15e6, ispSL: 247, ispVac: 274.5, dry: 2 * 31300, propMass: 2 * 207000, parallel: true,
-        curve: [[0, 1.12], [40, 1.05], [80, 0.95], [115, 0.7], [130, 0.05]], booster: { count: 2, offset: 3.6 },
-        geom: [[22.0, 1.6, 1.6, C.white], [4.0, 1.6, 0.3, C.white]], eng: { n: 1, len: 2.6, r: 1.3, layout: 'single' } },
+        curve: [[0, 1.12], [40, 1.05], [80, 0.95], [115, 0.7], [130, 0.05]], booster: { count: 2, offset: 3.62 },
+        geom: [[19.8, 1.6, 1.6, C.white], [3.5, 1.6, 0.3, C.white]], eng: { n: 1, len: 3.2, r: 1.3, layout: 'single' }, detail: 'lvm3' }, // detail: the published model (tools/models); lengths as that model has them
       { id: 'L110', name: 'L110 core (2 × Vikas)', prop: 'udmh', engine: 'Vikas', n: 2, thrustSL: 2 * 600e3, thrustVac: 2 * 806e3, ispSL: 230, ispVac: 293, dry: 9000, propMass: 116000, ignition: 110,
-        geom: [[17.0, 2.0, 2.0, C.cream]], eng: { n: 2, len: 2.1, r: 0.6, layout: 'pair', spread: 0.8 } },
+        geom: [[19.7, 2.0, 2.0, C.cream]], eng: { n: 2, len: 2.1, r: 0.6, layout: 'pair', spread: 0.8 }, detail: 'lvm3' },
       { id: 'C25', name: 'C25 cryogenic stage (CE-20)', prop: 'hydrolox', engine: 'CE-20', n: 1, thrustSL: 100e3, thrustVac: 186e3, ispSL: 300, ispVac: 442, dry: 5000, propMass: 28000,
-        geom: [[13.5, 2.0, 2.0, C.white]], eng: { n: 1, len: 2.0, r: 0.8, layout: 'single' } },
+        geom: [[10.1, 2.0, 2.0, C.white]], eng: { n: 1, len: 2.0, r: 0.8, layout: 'single' }, detail: 'lvm3' }, // (its engine sits inside the core's interstage)
     ],
     jettison: [{ name: 'Payload fairing', mass: 2400, alt: 115, part: 'fairing' }],
-    payloadFairing: { len: 10.75, r: 2.5, color: C.white }, ascent: { hp: 170, ha: 36500, vert: 10, kickGuess: 2.5 },
+    payloadFairing: { len: 10.6, r: 2.4, color: C.white, detail: 'lvm3' }, ascent: { hp: 170, ha: 36500, vert: 10, kickGuess: 2.5 },
   },
   ariane5ECA: {
     // Ariane 5 ECA as it launched JWST (VA256): two solid boosters (EAP) beside the cryogenic core (EPC, one Vulcain 2) and

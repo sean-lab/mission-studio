@@ -410,7 +410,7 @@ function planLunar(cfg, progress = () => { }) {
   const usedT = fbT.res.y[0][6] - fbT.res.y[fbT.res.y.length - 1][6]; tank.propLeft -= usedT;
   const dvT = dvForProp(fbT.res.y[0][6], usedT, eng.isp) * 1000;
   M.burn({ name: 'TLI — trans-lunar injection', t: tIgn, dur: fbT.D, dv: dvT, engine: eng.name, isp: eng.isp, prop: usedT, m0: fbT.res.y[0][6], obj: 'ship', propType: eng.prop });
-  M.ev(tIgn, 'ship', 'Trans-lunar injection', `${EXPLAIN.tli} Burn ${fmtDur(fbT.D)}, Δv ≈ ${dvT.toFixed(0)} m/s using ${(usedT / 1000).toFixed(1)} t of propellant.`, 'burn');
+  M.ev(tIgn, 'ship', 'Trans-lunar injection', `${cfg.raise ? 'One more burn at perigee, like the ones before it, and this time the far end of the orbit reaches the Moon’s distance — just as the Moon comes by.' : EXPLAIN.tli} Burn ${fmtDur(fbT.D)}, Δv ≈ ${dvT.toFixed(0)} m/s using ${(usedT / 1000).toFixed(1)} t of propellant.`, 'burn');
   M.phase(asc.t, tIgn, cfg.heo ? 'Earth orbits' : cfg.raise ? 'Earth-bound orbits' : 'Parking orbit', '#4ea8de');
   t = fbT.res.tEnd; y = Array.from(fbT.res.y[fbT.res.y.length - 1]);
   if (fbT.short) {
@@ -943,6 +943,7 @@ function doLanding(M, cfg, SC, P, ship, t0, getState, setState, progress) {
   if (cfg.profile === 'lunar-landing-oneway') {
     lander.add(new SurfaceSeg('moon', tLand, tLand + 3 * 24 * H, ll[0], ll[1], site.elev || 0, mOnSurf));
     lander.setConfig(tLand, 'sc', { key: 'sc', sc: SC.model, parts: ['lander'], landed: true });
+    if (cfg.roverAfter != null) lander.setConfig(tLand + cfg.roverAfter * H, 'sc', { key: 'sc', sc: SC.model, parts: ['lander'], landed: true, rover: true }); // the rover drives off
     const r = cisInt(t, y, tLand + 3 * 24 * H, {}); ship.add(resToSeg(r, 'lunar orbit'));
     M.phase(tLand, tLand + 3 * 24 * H, 'Surface operations', '#ffd166');
     setState(r.tEnd, Array.from(r.y[r.y.length - 1]));

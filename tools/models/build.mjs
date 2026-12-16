@@ -263,6 +263,27 @@ const RECIPES = {
       'JWST-silver-sm': SKIN, 'JWST-silver-fl': SKIN, 'JWST-silver2-fl': SKIN, 'JWST-greyfla-fl': SKIN, 'whitepaint_lambert': PAINT, 'JWST-SolarPanel-22': { ...PAINT, color: [0.7, 0.76, 0.88] }, 'JWST-bronze-sm': SKIN, 'Default': SKIN,
     },
   },
+  // LVM3: "GSLV Mk3" by Jainesh Pathak (https://sketchfab.com/3d-models/gslv-mk3-0426922358b4444f9887bcd551d3a5cb), CC BY 4.0,
+  // unzipped into gslv/. Three meshes in centimetres, +Y up: the core with the upper stage and fairing in one body, the
+  // two boosters, and the fittings between. The model is 23.8 m tall and 14 % too stout for that: scaled 1.83 along the
+  // axis to the vehicle's 43.5 m and 1.6 across to its 4 m core, 3.2 m boosters and 5 m fairing. Frame: +Y up, metres,
+  // y = 0 at the foot of the core's body (−975 in the file), the boosters either side along X. Parts by stage: `L110`
+  // (to 19.67 m), `C25` (to 29.74 m), `fairing`, and `S200`, one booster moved onto its own axis (the app sets it
+  // either side). The core's colour map carried the operator's logo and the state emblem four times round, and the
+  // name of another flight: painted over; the flags stay.
+  lvm3: {
+    dl: 'gslv/scene.gltf',
+    frame: [0.016, 0, 0, 0, 0, 0.0183, 0, 0, 0, 0, 0.016, 0, 0, 0.0183 * 975, 0, 1],
+    triPart: ([x, y, z], route) => {
+      if (/Cylinder\.003/.test(route) || (/Cylinder\.001/.test(route) && Math.abs(x) > 2.15)) return x < 0 ? 'S200' : null;
+      return y > 29.74 ? 'fairing' : y > 19.67 ? 'C25' : 'L110';
+    },
+    origins: { L110: 0, C25: 19.67, fairing: 29.74, S200: 0 },
+    fit: { S200: { at: [-3.62, 0, 0], scale: [1, 1, 1] } },
+    blank: [['MainRocket_Mat_baseColor', [[340, 806, 1024, 970], [655, 418, 702, 478], [925, 418, 1024, 478], [430, 512, 664, 536]], [199, 198, 197]]],
+    simplify: 0.001,
+    textures: { baseColor: 1024, other: 512 },
+  },
   // Vostok 3KA: "vostok-1(spaceship)" by bazylevnik0 (Sketchfab, CC BY-NC 4.0 — non-commercial use only; see the README's
   // credits). https://sketchfab.com/3d-models/vostok-1spaceship-544baa13ab9d4edd87873f14d8dcd93e → downloads/vostok/scene.gltf
   // 128 meshes, plain materials, no textures. The model lies tilted, its sphere (1.0 unit in radius) at the origin and the

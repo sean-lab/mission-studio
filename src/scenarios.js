@@ -141,7 +141,7 @@ const SCENARIOS = [
         { after: 24, apo: 4313, name: 'Lunar-bound manoeuvre 1' }, { after: 68, apo: 1437, name: 'Lunar-bound manoeuvre 2' },
         { after: 118, apo: 179, name: 'Lunar-bound manoeuvre 3' }, { after: 45, apo: 163, name: 'Lunar-bound manoeuvre 4', desc: 'A last trim leaves the orbit almost circular.' } ] },
       landing: { lat: -69.373, lon: 32.319, name: 'Shiv Shakti point, between Manzinus C and Simpelius N' },
-      undockMET: 814.7, pdiMET: 963.15, landMET: 963.46, pdiAlt: 20, // (the braking began 30 km up; from there this lander model, with its thrust barely above its lunar weight, comes down short)
+      undockMET: 814.7, pdiMET: 963.15, landMET: 963.46, roverAfter: 4.0, pdiAlt: 20, // (the braking began 30 km up; from there this lander model, with its thrust barely above its lunar weight, comes down short)
       scripted: [
         { when: 'surface', afterLanding: 4.0, name: 'Pragyan rolls out', desc: 'About four hours after touchdown, once the dust has settled, a side panel folds down into a ramp and the six-wheeled, 26 kg rover Pragyan drives onto the Moon. It moves at a centimetre a second, and its wheels leave the tread pattern cut into them in the soil.', kind: 'photo' },
         { when: 'surface', afterLanding: 46.0, name: 'First measurements', desc: 'Vikram pushes its thermal probe into the ground and finds the soil about 50 °C at the surface and far below freezing eight centimetres down. Pragyan’s laser spectrometer later finds sulphur in the soil. Both are solar-powered and built for one lunar day, about fourteen Earth days.' },
